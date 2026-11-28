@@ -1,0 +1,270 @@
+--[[ Goblin Pawn Stars -------------------------------------------------------
+    Modules/Backroom.lua
+    The back room: a deathroll table against the Baron and his regulars.
+
+    The rules are the ones every back room uses. The ceiling starts at
+    `Data/Backroom.opening`; whoever rolls a 1 loses the hand; any other number
+    becomes the ceiling for the other side. The numbers only shrink, so a hand
+    is never more than a handful of throws, and the player always opens.
+
+    Money moves exactly once in each direction:
+        Open()   takes the stake out of the wallet and puts it on the felt
+        settle() pays the doubled pot minus the house rake on a win, or nothing
+                 on a loss
+    so every credit the table pays was on the felt first and the shop cannot
+    print credits by sitting down. The stake is escrowed in the save, not in a
+    local, which is what stops a reload from walking out of a bad opening roll:
+    the hand is still open when the player comes back.
+
+    Nothing here runs on a timer. A hand advances one exchange per click, and
+    both throws of that exchange are resolved in the same call.
+--------------------------------------------------------------------------- ]]
+
+local ADDON, ns = ...
+local U = ns.Util
+local B = {}
+ns.Backroom = B
+
+local MAX_TRANSCRIPT = 6
+local UNLOCK_PAYMENTS = 2
+local MAX_STAKE = 100000
+
+local function data()
+    return ns.Data.Backroom
+end
+
+local function db()
+    return ns.DB.Get()
+end
+
+local function state()
+    return db().backroom
+end
+
+local function rungAt(index)
+    local list = data().rungs or {}
+    return list[tonumber(index) or 0]
+end
+
+local function record(s, who, value)
+    s.rolls = s.rolls or {}
+    s.rolls[#s.rolls + 1] = { who = who, v = value }
+    while #s.rolls > MAX_TRANSCRIPT do
+        table.remove(s.rolls, 1)
+    end
+end
+
+--- True once the shop owes enough to the cartel that the back room opens.
+--  Deliberately the same gate the curator uses: the debt has to be a habit.
+function B.Eligible()
+    local campaign = db().campaign
+    local paid = tonumber(campaign and campaign.paid) or 0
+    return paid >= UNLOCK_PAYMENTS
+end
+
+--- Opens the room on a save that is already eligible. Returns true when it
+--  opened just now, so the caller can say something about it once.
+function B.Sync()
+    local s = state()
+    if not s then return false end
+    if s.unlocked then return false end
+    if not B.Eligible() then return false end
+    s.unlocked = true
+    return true
+end
+
+function B.Unlocked()
+    local s = state()
+    if not s then return false end
+    if not s.unlocked then B.Sync() end
+    return s.unlocked == true
+end
+
+--- The table's rungs, each with whether this shop is big enough for it.
+function B.Rungs()
+    local list = {}
+    local tier = tonumber(db().tier) or 1
+    for index, rung in ipairs(data().rungs or {}) do
+        list[#list + 1] = {
+            index = index,
+            stake = rung.stake,
+            name = rung.name,
+            title = rung.title,
+            purse = rung.purse,
+            tier = rung.tier,
+            allowed = tier >= (rung.tier or 1),
+        }
+    end
+    return list
+end
+
+--- The pot, the rake and what a win actually pays for a stake.
+function B.Odds(stake)
+    local value = math.max(0, math.floor(tonumber(stake) or 0))
+    local gross = value * 2
+    local rake = math.floor(gross * (tonumber(data().rake) or 0))
+    return {
+        stake = value,
+        gross = gross,
+        rake = rake,
+        payout = math.max(0, gross - rake),
+    }
+end
+
+--- The live hand, if one is on the felt.
+function B.Sitting()
+    local s = state()
+    if not s or not s.live then return nil end
+    return s
+end
+
+--- Sits down at a rung. The stake leaves the wallet here and stays on the felt.
+function B.Open(index)
+    local s = state()
+    if not s then return false, "The back room is not ready." end
+    if not B.Unlocked() then return false, (data().lines.locked or {})[1] or "The room is locked." end
+    if s.live then return false, "A hand is already open." end
+
+    local rung = rungAt(index)
+    if not rung then return false, "That table is not dealing." end
+    if (tonumber(db().tier) or 1) < (rung.tier or 1) then
+        return false, "That table wants a bigger shop."
+    end
+
+    local stake = math.floor(tonumber(rung.stake) or 0)
+    if stake <= 0 or stake > MAX_STAKE then return false, "That stake is not real money." end
+    if (tonumber(db().credits) or 0) < stake then return false, "Not enough credits for that stake." end
+
+    db().credits = (tonumber(db().credits) or 0) - stake
+    s.live = true
+    s.stake = stake
+    s.rung = tonumber(index) or 1
+    s.max = math.max(2, math.floor(tonumber(data().opening) or 100))
+    s.turn = "you"
+    s.rolls = {}
+    s.result = nil
+    s.payout = 0
+    s.hands = (tonumber(s.hands) or 0) + 1
+    return true, rung
+end
+
+local function settle(s, won)
+    local odds = B.Odds(s.stake)
+    s.live = false
+    s.result = won and "win" or "lose"
+    s.payout = won and odds.payout or 0
+    s.max = 0
+    s.turn = "you"
+
+    local rung = rungAt(s.rung)
+    local name = (rung and rung.name) or "the house"
+
+    if won then
+        db().credits = (tonumber(db().credits) or 0) + odds.payout
+        s.wins = (tonumber(s.wins) or 0) + 1
+        s.run = (tonumber(s.run) or 0) + 1
+        s.best = math.max(tonumber(s.best) or 0, odds.payout - odds.stake)
+        db().reputation = math.min(1000, (tonumber(db().reputation) or 0) + (tonumber(data().repWin) or 0))
+        if ns.History and ns.History.Add then
+            ns.History.Add({
+                kind = "backroom",
+                text = "Won the deathroll against " .. name,
+                detail = string.format("pot %s, house %s", U.comma(odds.gross), U.comma(odds.rake)),
+                amount = odds.payout - odds.stake,
+            })
+        end
+    else
+        s.losses = (tonumber(s.losses) or 0) + 1
+        s.run = 0
+        if ns.History and ns.History.Add then
+            ns.History.Add({
+                kind = "backroom",
+                text = "Lost the deathroll to " .. name,
+                detail = string.format("stake %s", U.comma(odds.stake)),
+                amount = -odds.stake,
+            })
+        end
+    end
+
+    s.stake = 0
+    return won
+end
+
+--- One exchange: the player throws, then the Baron answers. Each throw is a
+--  real roll against the current ceiling. Ends the hand on a 1.
+--  Returns nil when nothing is on the felt, otherwise a round summary.
+function B.Roll()
+    local s = state()
+    if not s or not s.live then return nil end
+
+    local round = { player = 0, baron = 0, won = nil, stake = s.stake }
+
+    local ceiling = math.max(2, math.floor(tonumber(s.max) or data().opening))
+    local playerRoll = math.random(ceiling)
+    s.max = playerRoll
+    record(s, "you", playerRoll)
+    round.player = playerRoll
+    if playerRoll == 1 then
+        round.won = settle(s, false)
+        return round
+    end
+
+    local baronRoll = math.random(playerRoll)
+    s.max = baronRoll
+    record(s, "baron", baronRoll)
+    round.baron = baronRoll
+    if baronRoll == 1 then
+        round.won = settle(s, true)
+        return round
+    end
+
+    s.turn = "you"
+    round.won = nil
+    return round
+end
+
+--- Standing up while the dice are still in the cup refunds the stake. Once a
+--  throw has been made the hand is on the felt and walking away forfeits it.
+function B.Walk()
+    local s = state()
+    if not s or not s.live then return false, "Nothing is on the felt." end
+    if not B.CanWalk() then return false, "The dice are already rolling." end
+    local odds = B.Odds(s.stake)
+    db().credits = (tonumber(db().credits) or 0) + odds.stake
+    s.live = false
+    s.stake = 0
+    s.max = 0
+    s.turn = "you"
+    s.rolls = {}
+    s.result = "walk"
+    s.payout = 0
+    return true
+end
+
+--- Whether the player may still stand up without losing the stake.
+function B.CanWalk()
+    local s = state()
+    if not s or not s.live then return false end
+    return (s.rolls == nil) or (#s.rolls == 0)
+end
+
+--- A spoken line for the table, filled with the hand's numbers.
+function B.Line(key, vars)
+    local pool = (data().lines or {})[key]
+    if type(pool) ~= "table" or #pool == 0 then return "" end
+    return U.fill(pool[math.random(#pool)], vars or {})
+end
+
+--- The room's record, for the header.
+function B.Record()
+    local s = state() or {}
+    local wins = tonumber(s.wins) or 0
+    local losses = tonumber(s.losses) or 0
+    return {
+        wins = wins,
+        losses = losses,
+        run = tonumber(s.run) or 0,
+        best = tonumber(s.best) or 0,
+        hands = wins + losses,
+    }
+end

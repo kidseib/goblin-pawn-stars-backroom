@@ -1,2 +1,11 @@
 bootstrap failed
-head=acaf53c
+head=d021b7e
+--- status
+--- staged
+--- push
+To https://github.com/kidseib/goblin-pawn-stars-backroom
+   de6dd34..73b95eb  HEAD -> main
+--- push2
+To https://github.com/kidseib/goblin-pawn-stars-backroom
+ ! [remote rejected] HEAD -> main (failed)
+error: failed to push some refs to 'https://github.com/kidseib/goblin-pawn-stars-backroom'

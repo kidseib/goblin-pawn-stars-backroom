@@ -196,6 +196,17 @@ local function settle(s, won)
     s.turn = "you"
     s.stake = 0
 
+    -- One entry per hand, written where the hand resolves, so a ridden pot
+    -- never shows up twice in the table's history.
+    s.log = s.log or {}
+    s.log[#s.log + 1] = {
+        won = won and true or false,
+        stake = odds.stake,
+        pot = won and odds.payout or 0,
+        rung = tonumber(s.rung) or 0,
+    }
+    while #s.log > MAX_TRANSCRIPT - 1 do table.remove(s.log, 1) end
+
     if won then
         s.pending = odds.payout
         s.wins = (tonumber(s.wins) or 0) + 1

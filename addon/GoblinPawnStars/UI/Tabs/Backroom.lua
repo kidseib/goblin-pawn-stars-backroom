@@ -167,7 +167,7 @@ ns.UI.Tabs.backroom = {
         ui.odds:SetPoint("BOTTOMLEFT", 12, 52)
         ui.odds:SetPoint("BOTTOMRIGHT", -12, 52)
 
-        ui.rollButton = W.Button(felt, "Sit down", 200, 40, function()
+        local function press()
             if not ns.Backroom.Unlocked() then
                 if ns.UI and ns.UI.ShowTab then ns.UI.ShowTab("deed") end
                 return
@@ -217,8 +217,31 @@ ns.UI.Tabs.backroom = {
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
             end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
-        end, "gold")
+        end
+
+        ui.rollButton = W.Button(felt, "Sit down", 200, 40, press, "gold")
         ui.rollButton:SetPoint("BOTTOMLEFT", 12, 8)
+
+        -- The felt is a table, so the felt itself throws: anywhere on it that is
+        -- not already a button. Bigger target, no hunting for the small button
+        -- between hands.
+        felt:EnableMouse(true)
+        felt:SetScript("OnMouseUp", function(_, mouseButton)
+            if mouseButton == "RightButton" then return end
+            press()
+        end)
+        W.Tip(felt, function()
+            if ns.Backroom.Pending() > 0 then
+                return { { "The felt", 0.94, 0.78, 0.33 },
+                    { "Click the pot to take it, or use RIDE to stake it again.", 0.85, 0.82, 0.7 } }
+            end
+            if ns.Backroom.Sitting() then
+                return { { "The felt", 0.94, 0.78, 0.33 },
+                    { "Click anywhere on the felt to throw the die.", 0.85, 0.82, 0.7 } }
+            end
+            return { { "The felt", 0.94, 0.78, 0.33 },
+                { "Nothing is staked. Pick a table below and sit down.", 0.85, 0.82, 0.7 } }
+        end)
 
         ui.walkButton = W.Button(felt, "Sit out", 140, 40, function()
             if ns.Backroom.Pending() > 0 then
@@ -432,10 +455,17 @@ ns.UI.Tabs.backroom = {
             end
             ui.transcript:SetText(#parts > 0 and table.concat(parts, "   ")
                 or "|cff9c8a5aNothing thrown yet.|r")
-            if record.hands > 0 then
-                ui.session:SetText(string.format("%d hands at this table - %d won, %d lost%s",
-                    record.hands, record.wins, record.losses,
-                    record.run > 1 and string.format(", %d in a row", record.run) or ""))
+            local entries = state.log or {}
+            if #entries > 0 then
+                local parts2 = {}
+                for index = 1, #entries do
+                    local entry = entries[index]
+                    parts2[#parts2 + 1] = string.format("%s%s",
+                        entry.won and "|cff7bd66bW " or "|cffff5555L ",
+                        U.comma(entry.stake or 0))
+                end
+                local tail = record.run > 1 and string.format("   |cffffd700%d in a row|r", record.run) or ""
+                ui.session:SetText("LAST HANDS   " .. table.concat(parts2, "|cff9c8a5a  ·  |r") .. tail)
             else
                 ui.session:SetText("")
             end

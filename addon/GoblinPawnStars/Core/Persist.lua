@@ -163,6 +163,7 @@ local function defaults()
             ride = 0,
             open = 100,
             wonRung = 0,
+            log = {},
         },
         settings = {
             sound = true,
@@ -495,6 +496,27 @@ local function normalize(db)
     backroom.ride = U.clamp(math.floor(tonumber(backroom.ride) or 0), 0, 99)
     backroom.open = U.clamp(math.floor(tonumber(backroom.open) or 0), 0, 100000)
     backroom.wonRung = U.clamp(math.floor(tonumber(backroom.wonRung) or 0), 0, 8)
+    -- The hand log is five small records, newest last. Anything that is not a
+    -- clean hand is dropped rather than trusted.
+    local handLog = {}
+    if type(backroom.log) == "table" then
+        for _, entry in ipairs(backroom.log) do
+            if type(entry) == "table" then
+                local stake = math.floor(tonumber(entry.stake) or 0)
+                if stake > 0 and stake <= 100000 then
+                    handLog[#handLog + 1] = {
+                        won = entry.won and true or false,
+                        stake = stake,
+                        pot = math.max(0, math.floor(tonumber(entry.pot) or 0)),
+                        rung = U.clamp(math.floor(tonumber(entry.rung) or 0), 0, 8),
+                    }
+                end
+            end
+        end
+    end
+    while #handLog > 5 do table.remove(handLog, 1) end
+    backroom.log = handLog
+
     -- A hand and a waiting pot cannot both be on the felt: the hand owns a
     -- stake, so it wins the argument and the pending figure is dropped rather
     -- than credited. Dropping is deliberate; crediting here would turn a

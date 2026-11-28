@@ -4264,6 +4264,57 @@ function D.Run()
         end)
     end)
 
+    test("the table keeps the last five hands and no more", function()
+        withScratch(function(scratch)
+            scratch.credits = 5000
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            local real = math.random
+            for hand = 1, 7 do
+                expect(ns.Backroom.Open(1), "the table refused hand " .. hand)
+                if hand % 2 == 0 then
+                    -- Player 20, Baron 1: the player wins this one.
+                    local draws = { 20, 1 }
+                    local index = 0
+                    math.random = function() index = index + 1; return draws[index] or 1 end
+                    pcall(ns.Backroom.Roll)
+                else
+                    math.random = function() return 1 end
+                    pcall(ns.Backroom.Roll)
+                end
+                math.random = real
+                if ns.Backroom.Pending() > 0 then ns.Backroom.Take() end
+            end
+            local log = ns.DB.Get().backroom.log
+            expectEqual(#log, 5, "the hand log kept the wrong number of hands")
+            -- Hand 7 lost, hand 6 won, so the strip reads win then loss.
+            expectEqual(log[#log].won, false, "the newest hand was not the loss")
+            expectEqual(log[#log].stake, 50, "the hand log lost its stake")
+            expectEqual(log[#log - 1].won, true, "the previous hand was not the win")
+            expectEqual(log[#log - 1].pot, 92, "the hand log lost its pot")
+            expectEqual(ns.Backroom.Record().hands, 7, "the record and the log disagree")
+        end)
+    end)
+
+    test("junk in the hand log is dropped on load", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.backroom.log = {
+                { won = true, stake = 50, pot = 92, rung = 1 },
+                "not a hand",
+                { won = false, stake = 0 },
+                { won = false, stake = 200, pot = 0, rung = 2 },
+                { won = true, stake = -5 },
+            }
+        end, function(scratch)
+            ns.DB.Normalize(ns.DB.Get())
+            local log = ns.DB.Get().backroom.log
+            expectEqual(#log, 2, "junk hands survived the load")
+            expectEqual(log[1].stake, 50, "a clean hand was dropped")
+            expectEqual(log[2].stake, 200, "a clean loss was dropped")
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

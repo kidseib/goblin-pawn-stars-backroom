@@ -46,6 +46,14 @@ local function rungAt(index)
     return list[tonumber(index) or 0]
 end
 
+--- The number a table opens on. Older saves have no per-rung opening, so the
+--  room's own opening is the fallback.
+local function openingAt(index)
+    local rung = rungAt(index)
+    local opening = tonumber(rung and rung.opening) or tonumber(data().opening) or 100
+    return math.max(2, math.floor(opening))
+end
+
 local function record(s, who, value)
     s.rolls = s.rolls or {}
     s.rolls[#s.rolls + 1] = { who = who, v = value }
@@ -92,6 +100,8 @@ function B.Rungs()
             title = rung.title,
             purse = rung.purse,
             tier = rung.tier,
+            opening = openingAt(index),
+            rep = tonumber(rung.rep) or tonumber(data().repWin) or 1,
             allowed = tier >= (rung.tier or 1),
         }
     end
@@ -162,7 +172,8 @@ function B.Open(index)
     -- was actually on the felt; `stake` itself goes back to zero with the pot.
     s.lastStake = stake
     s.rung = tonumber(index) or 1
-    s.max = math.max(2, math.floor(tonumber(data().opening) or 100))
+    s.max = openingAt(index)
+    s.open = s.max
     s.turn = "you"
     s.rolls = {}
     s.result = nil
@@ -190,7 +201,9 @@ local function settle(s, won)
         s.wins = (tonumber(s.wins) or 0) + 1
         s.run = (tonumber(s.run) or 0) + 1
         s.best = math.max(tonumber(s.best) or 0, odds.payout - odds.stake)
-        db().reputation = math.min(1000, (tonumber(db().reputation) or 0) + (tonumber(data().repWin) or 0))
+        local rung = rungAt(s.rung)
+        local rep = tonumber(rung and rung.rep) or tonumber(data().repWin) or 1
+        db().reputation = math.min(1000, (tonumber(db().reputation) or 0) + rep)
     else
         s.pending = 0
         s.losses = (tonumber(s.losses) or 0) + 1
@@ -293,7 +306,8 @@ function B.Ride()
     s.live = true
     s.stake = pending
     s.lastStake = pending
-    s.max = math.max(2, math.floor(tonumber(data().opening) or 100))
+    s.max = openingAt(s.rung)
+    s.open = s.max
     s.turn = "you"
     s.rolls = {}
     s.result = nil

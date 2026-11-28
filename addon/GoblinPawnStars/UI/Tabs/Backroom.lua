@@ -15,10 +15,15 @@ local T = ns.Theme
 local W = ns.Widgets
 
 local DICE = "Interface\\Icons\\INV_Misc_Dice_02"
-local RULES = "The ceiling starts at %d. Whoever rolls a 1 loses the hand; any "
-    .. "other number becomes the other side's ceiling, so the range only shrinks. "
-    .. "The pot is the doubled stake less the house's %d%%. The stake goes on the "
-    .. "felt the moment you sit down and cannot be taken back once the die is thrown."
+local function rulesText(opening, rakePercent)
+    return string.format("This table opens at %d. Whoever rolls a 1 loses the hand; any "
+        .. "other number becomes the other side's ceiling, so the range only shrinks. "
+        .. "The pot is the doubled stake less the house's %d%%. The stake goes on the "
+        .. "felt the moment you sit down and cannot be taken back once the die is "
+        .. "thrown.", opening, rakePercent)
+end
+
+local RAKE_PERCENT = math.floor((tonumber(ns.Data.Backroom.rake) or 0) * 100 + 0.5)
 
 ns.UI.Tabs.backroom = {
     title = "Back Room",
@@ -221,9 +226,7 @@ ns.UI.Tabs.backroom = {
         local rulesLabel = W.Text(footer, "HOUSE RULES", 9, T.colors.goldDim)
         rulesLabel:SetPoint("TOPLEFT", 12, -7)
 
-        ui.rules = W.Text(footer, string.format(RULES,
-            tonumber(ns.Data.Backroom.opening) or 100,
-            math.floor((tonumber(ns.Data.Backroom.rake) or 0) * 100 + 0.5)),
+        ui.rules = W.Text(footer, rulesText(tonumber(ns.Data.Backroom.opening) or 100, RAKE_PERCENT),
             9, T.colors.dim)
         ui.rules:SetPoint("TOPLEFT", 12, -21)
         ui.rules:SetWidth(360)
@@ -317,8 +320,12 @@ ns.UI.Tabs.backroom = {
 
             -- The ceiling and its bar. The bar is the remaining range against a
             -- fresh opening, so a shrinking ceiling is something you can see.
-            local opening = math.max(2, math.floor(tonumber(ns.Data.Backroom.opening) or 100))
+            -- The opening belongs to the table, not the room: Gristle and the
+            -- Baron deal shorter hands than the dock tables.
+            local opening = math.max(2, math.floor(tonumber(sitting and sitting.open)
+                or (rung and rung.opening) or ns.Data.Backroom.opening or 100))
             local ceiling = sitting and math.max(2, math.floor(tonumber(sitting.max) or 0)) or opening
+            ui.rules:SetText(rulesText(opening, RAKE_PERCENT))
             ui.ceiling:SetText(tostring(ceiling))
             ui.ceilingCaption:SetText(string.format("ROLLING 1-%d", ceiling))
             ui.ceiling:SetTextColor(sitting and T.colors.gold[1] or T.colors.gold[1],

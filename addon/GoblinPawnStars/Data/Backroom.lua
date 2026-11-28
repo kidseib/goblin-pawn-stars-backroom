@@ -30,10 +30,19 @@ ns.Data.Backroom = {
     -- not worth a second punishment (the stake already paid for it).
     repWin = 1,
 
+    -- Each table opens on a different number. A lower opening is a shorter
+    -- argument, not a better one: the coin stays honest and the rake unchanged,
+    -- so the only thing that moves is how long a hand lasts and how fast the
+    -- ceiling runs out. The bigger the table, the less patience it has.
+    --
+    -- `rep` is standing won with a hand. Only the two big tables are worth
+    -- telling people about, and standing is never money.
     rungs = {
         {
             stake = 50,
             tier = 1,
+            opening = 100,
+            rep = 1,
             name = "Nib Copperthumb",
             title = "dock runner with somebody else's dice",
             purse = "50 gc and a grudge",
@@ -41,6 +50,8 @@ ns.Data.Backroom = {
         {
             stake = 200,
             tier = 2,
+            opening = 100,
+            rep = 1,
             name = "Sable the Fence",
             title = "buys things that were never lost",
             purse = "200 gc and a very good memory",
@@ -48,6 +59,8 @@ ns.Data.Backroom = {
         {
             stake = 800,
             tier = 3,
+            opening = 60,
+            rep = 2,
             name = "Old Gristle",
             title = "ran the pit before the pit had a name",
             purse = "800 gc in a sock",
@@ -55,6 +68,8 @@ ns.Data.Backroom = {
         {
             stake = 3000,
             tier = 4,
+            opening = 40,
+            rep = 3,
             name = "Baron Vex",
             title = "owns the room, the dice and the lamp",
             purse = "3,000 gc and no sense of humour",

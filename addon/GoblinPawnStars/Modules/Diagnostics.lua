@@ -4187,6 +4187,35 @@ function D.Run()
         end)
     end)
 
+    test("each table deals its own opening and pays its own standing", function()
+        withScratch(function(scratch)
+            scratch.credits = 20000
+            scratch.tier = 4
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            local rungs = ns.Backroom.Rungs()
+            expectEqual(rungs[1].opening, 100, "the dock table changed its opening")
+            expectEqual(rungs[4].opening, 40, "the Baron's table did not open short")
+            expectEqual(rungs[4].rep, 3, "the Baron's table did not pay its standing")
+
+            expect(ns.Backroom.Open(4), "the Baron's table refused a tier four shop")
+            expectEqual(ns.DB.Get().backroom.max, 40, "the hand did not open on the table's number")
+            expectEqual(ns.DB.Get().backroom.open, 40, "the hand forgot which number it opened on")
+
+            local before = scratch.reputation
+            local real = math.random
+            local draws = { 39, 1 }
+            local index = 0
+            math.random = function() index = index + 1; return draws[index] or 1 end
+            local fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the hand did not settle")
+            expectEqual(scratch.reputation, before + 3, "a win at the Baron's table paid the wrong standing")
+            expect(ns.Backroom.Ride(), "the pot refused to ride")
+            expectEqual(ns.DB.Get().backroom.max, 40, "a ridden hand opened on the wrong number")
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

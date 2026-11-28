@@ -1,4 +1,4 @@
-# Testing Goblin Pawn Stars 2.0.0 in-game
+# Testing Goblin Pawn Stars 2.1.0 in-game
 
 This is the live-client pass for **The Deed**. The headless suite already covers the
 economy and state math; this checklist covers what mocks cannot: real macros,
@@ -8,7 +8,7 @@ If something fails, [open an issue](../../issues) with the exact chat/toast text
 you clicked, whether it happened after `/reload` or a full client restart, your UI
 scale, and any Lua error.
 
-## The back room (new in 2.0.0)
+## The back room (new in 2.0.0, deepened in 2.1.0)
 
 1. Play until the second cartel payment is settled. Open the shop with `/gps`, go to the
    **Back Room** tab: the curtain should now be open and Nib Copperthumb listed at 50 gc.
@@ -27,12 +27,25 @@ scale, and any Lua error.
    house cut or the stake as its amount.
 7. Buy a tier upgrade and confirm the next table (Sable the Fence, 200 gc) becomes
    selectable; a table the shop is too small for must stay visible but greyed out.
+8. Win a hand and check the pot sits on the felt with **TAKE** and **RIDE** beside it.
+   Take it: the wallet gains the pot and the felt clears. Win again and ride: the next
+   hand's stake is the whole pot and the wallet does not move. Lose the ride and the
+   pot is gone with nothing refunded.
+9. Hover every stake button, including the greyed ones: each must say its opponent, its
+   opening and the reason it is unavailable.
+10. Throw a hand, then `/reload` while the pot is pending. The pot must still be on the
+    felt, takeable, and no second hand may be opened until it is resolved.
+11. Click the felt itself (not the button) to throw; right-click must do nothing.
+12. Before the second cartel payment, the back room must say how many payments the Deed
+    has taken, and its main button must open the Deed tab.
+13. Win at Sable's table or deeper and confirm one **Backroom** line reaches the shop
+    ledger; win at the Dock and confirm it does not.
 
 ## What is proven, and what is not
 
 Proven, from a clean clone of `main` with `npm ci`, `npm run check`, `npm test` and
-`node tools/sim_30min.js` all exiting 0: the Lua 5.1 parse (76 files, 23,949 lines),
-the TOC, the **113-test headless suite** (including the four macro-journal tests), the
+`node tools/sim_30min.js` all exiting 0: the Lua 5.1 parse (76 files, 24,713 lines),
+the TOC, the **124-test headless suite** (including the four macro-journal tests), the
 UI smoke pass over every tab and overlay, and the scripted 30-minute plus 10-minute
 idle simulation. All of it runs in fengari against mocked WoW APIs.
 
@@ -47,8 +60,8 @@ keep saying so until someone reports back.
   [v2.0.0 release](https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.0.0).
   The folder layout must be
   `Interface/AddOns/GoblinPawnStars/GoblinPawnStars.toc`.
-- `/gps version` should report **2.0.0** and interface **16001**.
-- `/gps test` should report **113 passed, 0 failed**. The macro-journal tests skip
+- `/gps version` should report **2.1.0** and interface **16001**.
+- `/gps test` should report **124 passed, 0 failed**. The macro-journal tests skip
   themselves in the live client so they never touch your real macros; the journal is
   tested for real in the cold-restart pass below.
 - Run `/console scriptErrors 1` before testing.

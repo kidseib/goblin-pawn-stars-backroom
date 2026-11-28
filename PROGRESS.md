@@ -1169,3 +1169,21 @@ and does not appear as a visiting character. Knobs: `Data/Curator.lua` (`perComp
   catch-up earnings without a separate exploit review and stock-consumption proof.
 - Keep the macro journal's campaign fields ahead of inventory if the 24-chunk budget is
   ever tightened; trimming lowest-value inventory first is intentional.
+
+---
+
+## Iteration 11 — 2.1.0 polish pass (ten iterations)
+
+The 2.0.0 back room was a dice roll in a side room. 2.1.0 makes it the shop's second game:
+the pot is taken or ridden rather than paid on the spot, each table has its own opening and
+standing so the deep end is a real gamble, the room talks, the felt is clickable, the last
+five hands are remembered, every refusal explains itself in a tooltip and the pre-gate state
+hands you a way to the Deed instead of a disabled button.
+
+Measured rather than assumed, thanks to `tools/bench_backroom.js`: tab refresh 1.379 →
+1.194 ms per second-visible tick, and save growth for twelve dock hands 1,858 → 171 chars
+after the room stopped writing penny hands into the shop's 250-entry ledger.
+
+124 headless tests (16 of them the room's), `npm run check` at exit 0 (76 files, 24,713
+lines), UI smoke green, sims clean. `DEVELOPMENT_LOG.md` carries the iteration-by-iteration
+record, the audit and the remaining in-client work.

@@ -4,10 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/kidseib/goblin-pawn-stars-backroom/actions/workflows/ci.yml"><img src="https://github.com/kidseib/goblin-pawn-stars-backroom/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/version-2.0.0-c9a24a?style=flat-square" alt="Version 2.0.0">
+  <img src="https://img.shields.io/badge/version-2.1.0-c9a24a?style=flat-square" alt="Version 2.1.0">
   <img src="https://img.shields.io/badge/interface-16001-3f7d4e?style=flat-square" alt="Interface 16001">
   <img src="https://img.shields.io/badge/Lua-5.1-2c2d72?style=flat-square&logo=lua&logoColor=white" alt="Lua 5.1">
-  <img src="https://img.shields.io/badge/tests-107%2F107-3f7d4e?style=flat-square" alt="113 of 113 tests passing">
+  <img src="https://img.shields.io/badge/tests-124%2F124-3f7d4e?style=flat-square" alt="124 of 124 tests passing">
   <img src="https://img.shields.io/badge/dependencies-none-6b4f2a?style=flat-square" alt="No runtime dependencies">
   <img src="https://img.shields.io/badge/license-MIT-3f7d4e?style=flat-square" alt="MIT License">
 </p>
@@ -32,13 +32,14 @@
   <a href="#persistence-important-beta-note">Persistence</a> ·
   <a href="#compatibility-and-safety">Safety</a> ·
   <a href="#development">Development</a> ·
-  <a href="TESTING.md">Testing 2.0.0</a> ·
+  <a href="TESTING.md">Testing 2.1.0</a> ·
+  <a href="DEVELOPMENT_LOG.md">Development log</a> ·
   <a href="#ai-disclosure">AI disclosure</a> ·
   <a href="#license">License</a>
 </p>
 
-> **Status — 2.0.0.** The addon is feature-complete and passes the
-> 113-test headless suite plus the UI smoke pass. Live-client validation is still in
+> **Status — 2.1.0.** The addon is feature-complete and passes the
+> 124-test headless suite plus the UI smoke pass. Live-client validation is still in
 > progress: see [TESTING.md](TESTING.md) for the in-game checklist and
 > [Testing status](#testing-status) for what is and is not verified.
 >
@@ -453,7 +454,7 @@ node tools/sim_30min.js  # optional: 30-minute progression probe + 10-minute idl
 ```
 
 The headless harness loads all 73 addon files in TOC order with mocked WoW APIs,
-runs the 113-test diagnostics suite (economy, negotiation invariants, wholesaler, salesperson auto-sales,
+runs the 124-test diagnostics suite (economy, negotiation invariants, wholesaler, salesperson auto-sales,
 throughput, encounters, serialization, achievements, expenses, macro-journal
 round-trip/corruption/immediate rebind/deferred franchise commits, the three payments,
 museum donations, Marta and franchise),
@@ -471,8 +472,8 @@ ticks. See `PROGRESS.md` for exactly what was and was not verified.
 
 ## Testing status
 
-* Lua 5.1 syntax check: **passing** (76 files, 23,949 lines).
-* Headless diagnostics suite: **113/113 passing** (the exact count is printed by
+* Lua 5.1 syntax check: **passing** (76 files, 24,713 lines).
+* Headless diagnostics suite: **124/124 passing** (the exact count is printed by
   `npm test`).
 * UI smoke (all tabs, splash modes, guided tour, goal card, options panel, negotiation,
   events, wholesaler window, slash commands) and a simulated hour of play: **passing

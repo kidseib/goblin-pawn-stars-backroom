@@ -32,7 +32,7 @@ welcome-window credit line and the README credits in sync when shipping a releas
 | --- | --- |
 | Repository | https://github.com/kidseib/goblin-pawn-stars-backroom |
 | Stable branch | `main` — **v1.8.0**, tagged `v1.8.0` (`41a4da7`). Do not modify without the owner's explicit approval. |
-| Development branch | `refinement-polish` — active work, published as **v2.0.0** |
+| Development branch | `dev/2.1-back-room` — active work on **2.1.0**, based on the v2.0.0 release |
 | Release | https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.0.0 |
 | Download | `GoblinPawnStars-2.0.0.zip` + `GoblinPawnStars-2.0.0.zip.sha256` on that release |
 | Tests | `npm run check` → **76 files, 23,949 lines**, TOC OK; `npm test` → **113/113** plus the UI smoke |

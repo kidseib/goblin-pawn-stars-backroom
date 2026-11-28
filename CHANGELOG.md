@@ -4,9 +4,55 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 ## [Unreleased]
 
-Development continues on the `refinement-polish` branch of this fork. The parent
+Development continues on the `dev/2.1-back-room` branch of this fork. The parent
 repository (`kidseib/goblin-pawn-stars`) stays at 1.9.0 on its own branch and 1.8.0 on
 `main`.
+
+## [2.1.0] — 2026-11-28
+
+Ten iterations of polish on the 2.0.0 merge. The back room stops being a side room with
+a dice roll in it and becomes the shop's second game: a table that talks, a pot you can
+let ride, tables that unlock with the shop, and numbers that explain themselves.
+
+### Added
+- **The pot.** A winning hand no longer pays on the spot. The pot sits on the felt and
+  you either **TAKE** it or **RIDE** it: the whole pot becomes the stake of the next hand
+  at the same table. Ride and lose and the pot is gone — the stake was already escrowed,
+  so a ride can never mint credits, and a reload mid-pot restores the pending pot or
+  drops it when a hand is live, never both.
+- **Four tables with their own openings and standing.** The Dock (50 gc, opening 100),
+  Sable's table (200, 100), the Fence (500, 60) and the Baron's own table (1,000, 40,
+  tier 4) each set the ceiling at which the hand starts, so the deep end is a real
+  gamble rather than a bigger version of the shallow end. The rules line and the range
+  bar follow the table you are sitting at.
+- **Table talk.** Openings, wins, losses and walking away draw from a pool of house lines
+  in `Data/Backroom.lua`, with `dice`, `loss` and `walk` sound cues and a pulse on the
+  roll numbers.
+- **A felt you can throw with.** The felt itself is clickable, not just the button.
+- **The table's memory.** The last five hands are kept in the save and shown in the
+  footer as `W 50 · L 200 · W 800`, with the current run called out.
+- **Tooltips that answer.** Every stake button explains its opponent, its opening, its
+  standing and the exact reason it is unavailable — tier too low, credits short, or a
+  hand still live.
+- **A gate that teaches.** Before the second cartel payment the back room says how many
+  payments the Deed has taken and its main button goes there.
+- **Progression.** A `backroom` goal on the dashboard (hidden until two payments are
+  settled) and three achievements: `backroom_seat`, `backroom_run`, `backroom_baron`.
+- `tools/bench_backroom.js`, a measurable refresh benchmark.
+
+### Fixed
+- The tab read `ns.db` directly, which is stale after `DB.Sync()`; it now reads `DB.Get()`.
+- Dying between `Sit down` and `ROLL` left a stake escrowed with no live hand. `heal()`
+  now settles such a hand as a loss on load, honestly, instead of leaving it stuck.
+- The last stake you chose is remembered, so a reload no longer drops you back to 50 gc.
+- The 8% rake is displayed on every table; the deep tables no longer hide a steeper cut.
+
+### Changed
+- A 50 gc hand no longer writes a line into the shop's 250-entry ledger. Save growth for
+  twelve dock hands fell from +1,858 to +171 chars; the room keeps its own five-hand log.
+- Tab refresh cost fell ~13% (1.379 → 1.194 ms per refresh in fengari) by caching the
+  rung list per shop tier and skipping the unchanged rules string.
+- 124 headless tests, `npm run check` at exit 0 (**76 files, 24,713 lines**), UI smoke green.
 
 ## [2.0.0] — 2026-11-28
 

@@ -4315,6 +4315,44 @@ function D.Run()
         end)
     end)
 
+    test("the room keeps penny hands out of the shop ledger", function()
+        withScratch(function(scratch)
+            scratch.credits = 20000
+            scratch.tier = 2
+            scratch.campaign.paid = 2
+            scratch.history = {}
+        end, function(scratch)
+            local real = math.random
+            local function ledgerEntries()
+                local count = 0
+                for _, entry in ipairs(ns.DB.Get().history or {}) do
+                    if entry.kind == "backroom" then count = count + 1 end
+                end
+                return count
+            end
+
+            ns.Backroom.Open(1) -- 50 gc table
+            local draws = { 30, 1 }
+            local index = 0
+            math.random = function() index = index + 1; return draws[index] or 1 end
+            local fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the dock hand did not settle")
+            ns.Backroom.Take()
+            expectEqual(ledgerEntries(), 0, "a 50 gc hand was written into the shop ledger")
+
+            ns.Backroom.Open(2) -- 200 gc table
+            draws = { 30, 1 }
+            index = 0
+            math.random = function() index = index + 1; return draws[index] or 1 end
+            fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the fence's hand did not settle")
+            ns.Backroom.Take()
+            expectEqual(ledgerEntries(), 1, "a 200 gc hand never reached the shop ledger")
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

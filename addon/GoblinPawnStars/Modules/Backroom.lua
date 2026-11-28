@@ -28,6 +28,10 @@ ns.Backroom = B
 local MAX_TRANSCRIPT = 6
 local UNLOCK_PAYMENTS = 2
 local MAX_STAKE = 100000
+-- The shop ledger is 250 entries and it belongs to the shop. A 50 gc hand is
+-- noise in it: the room keeps its own five-hand log, and only hands worth a
+-- line (Sable's table and up) reach the ledger.
+local LEDGER_STAKE = 200
 
 local function data()
     return ns.Data.Backroom
@@ -89,9 +93,14 @@ function B.Unlocked()
 end
 
 --- The table's rungs, each with whether this shop is big enough for it.
+--  The window refreshes its tab once a second, so the list is cached per shop
+--  tier: it only changes when the shop changes size. Treat the result as
+--  read-only; nothing in the room mutates it.
+local rungCache, rungCacheTier
 function B.Rungs()
-    local list = {}
     local tier = tonumber(db().tier) or 1
+    if rungCache and rungCacheTier == tier then return rungCache end
+    local list = {}
     for index, rung in ipairs(data().rungs or {}) do
         list[#list + 1] = {
             index = index,
@@ -105,6 +114,7 @@ function B.Rungs()
             allowed = tier >= (rung.tier or 1),
         }
     end
+    rungCache, rungCacheTier = list, tier
     return list
 end
 
@@ -225,7 +235,7 @@ local function settle(s, won)
         s.ride = 0
         local rung = rungAt(s.rung)
         local name = (rung and rung.name) or "the house"
-        if ns.History and ns.History.Add then
+        if odds.stake >= LEDGER_STAKE and ns.History and ns.History.Add then
             ns.History.Add({
                 kind = "backroom",
                 text = "Lost the deathroll to " .. name,
@@ -292,7 +302,7 @@ function B.Take()
     s.pending = 0
     s.result = "win"
     s.payout = pending
-    if ns.History and ns.History.Add then
+    if stake >= LEDGER_STAKE and ns.History and ns.History.Add then
         ns.History.Add({
             kind = "backroom",
             text = "Won the deathroll against " .. name,

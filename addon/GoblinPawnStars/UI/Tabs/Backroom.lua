@@ -382,7 +382,12 @@ ns.UI.Tabs.backroom = {
             local opening = math.max(2, math.floor(tonumber(sitting and sitting.open)
                 or (rung and rung.opening) or ns.Data.Backroom.opening or 100))
             local ceiling = sitting and math.max(2, math.floor(tonumber(sitting.max) or 0)) or opening
-            ui.rules:SetText(rulesText(opening, RAKE_PERCENT))
+            -- The rules only change when the table does; the tab refreshes once a
+            -- second, so do not rebuild the same string 60 times a minute.
+            if ui.__rulesOpening ~= opening then
+                ui.__rulesOpening = opening
+                ui.rules:SetText(rulesText(opening, RAKE_PERCENT))
+            end
             ui.ceiling:SetText(tostring(ceiling))
             ui.ceilingCaption:SetText(string.format("ROLLING 1-%d", ceiling))
             ui.ceiling:SetTextColor(sitting and T.colors.gold[1] or T.colors.gold[1],

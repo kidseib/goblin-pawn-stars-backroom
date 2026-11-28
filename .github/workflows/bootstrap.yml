@@ -52,6 +52,9 @@ jobs:
           xz -dc /tmp/change.patch.xz > /tmp/change.patch
           git apply --check /tmp/change.patch
           git apply /tmp/change.patch
+          # The patch was cut in a worktree that still had the old 1.9.0 delivery
+          # workflow lying around; a token push may not create workflow files.
+          rm -f .github/workflows/apply-iter9.yml .github/workflows/apply-backroom.yml
           git status --short
 
       - name: Install dependencies
@@ -89,7 +92,8 @@ jobs:
           Everything from 1.9.0 is here unchanged: the A-board, the Curator's Request, the
           museum, Marta, the campaign and the rest. 76 files, 113 headless tests.
           MSG
-          git push origin HEAD:main
+          git status --short | tee /tmp/staged.log
+          git push origin HEAD:main 2>&1 | tee /tmp/push.log
 
       - name: Remove the bootstrap
         run: |
@@ -100,13 +104,24 @@ jobs:
           git rm -q .github/workflows/bootstrap.yml
           rm -rf .github/scripts dist
           git commit -q -m "chore: remove the 2.0.0 bootstrap"
-          git push origin HEAD:main
+          git push origin HEAD:main 2>&1 | tee /tmp/push2.log
 
       - name: Report a failure
         if: failure()
         run: |
           set -uo pipefail
-          { echo "bootstrap failed"; echo "head=$(git rev-parse --short HEAD)"; git status --short; } > /tmp/report.txt
+          {
+            echo "bootstrap failed"
+            echo "head=$(git rev-parse --short HEAD)"
+            echo "--- status"
+            git status --short
+            echo "--- staged"
+            cat /tmp/staged.log 2>/dev/null
+            echo "--- push"
+            tail -40 /tmp/push.log 2>/dev/null
+            echo "--- push2"
+            tail -40 /tmp/push2.log 2>/dev/null
+          } > /tmp/report.txt
           USER_NAME="kidseib"
           git checkout -q -B main origin/main 2>/dev/null || true
           mkdir -p .github/scripts/iter9

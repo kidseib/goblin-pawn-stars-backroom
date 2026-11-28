@@ -5,6 +5,7 @@
 
 local ADDON, ns = ...
 local U = ns.Util
+local DB = ns.DB
 local T = ns.Theme
 local W = ns.Widgets
 
@@ -167,6 +168,10 @@ ns.UI.Tabs.backroom = {
         end
 
         function ui.Refresh()
+            -- Always the live table: Core/Persist can hand over the character's
+            -- SavedVariables after the window exists and swap ns.db for a new
+            -- one, so a captured reference would show the stale shop forever.
+            local db = DB.Get()
             local unlocked = ns.Backroom.Unlocked()
             local sitting = ns.Backroom.Sitting()
             local rungs = ns.Backroom.Rungs()
@@ -202,7 +207,7 @@ ns.UI.Tabs.backroom = {
             for position, button in ipairs(ui.stakeButtons) do
                 local entry = rungs[position]
                 if entry then
-                    local affordable = (tonumber(ns.db.credits) or 0) >= entry.stake
+                    local affordable = (tonumber(db.credits) or 0) >= entry.stake
                     local enabled = unlocked and not sitting and entry.allowed and affordable
                     button:SetLabel(U.comma(entry.stake) .. " gc")
                     button:SetTone(position == index and "gold" or "neutral")
@@ -230,13 +235,13 @@ ns.UI.Tabs.backroom = {
                 ui.turn:SetText(unlocked and "pick a stake, then sit down" or "the curtain is shut")
                 ui.rollButton:SetLabel(unlocked and "Sit down" or "Locked")
                 ui.rollButton:SetState(unlocked and rung ~= nil and rung.allowed
-                    and (tonumber(ns.db.credits) or 0) >= (rung and rung.stake or 0))
+                    and (tonumber(db.credits) or 0) >= (rung and rung.stake or 0))
                 ui.walkButton:SetLabel("Sit out")
                 ui.walkButton:SetState(false)
             end
 
             -- Last throw of each side and the transcript strip
-            local state = ns.db.backroom or {}
+            local state = db.backroom or {}
             local rolls = state.rolls or {}
             local yourRoll, baronRoll = "-", "-"
             local parts = {}
@@ -262,10 +267,11 @@ ns.UI.Tabs.backroom = {
                 ui.result:SetTextColor(T.colors.green[1], T.colors.green[2], T.colors.green[3])
             elseif state.result == "lose" then
                 ui.result:SetText(string.format("|cffff5555The die came up one. -%s gc|r",
-                    U.comma(odds.stake or 0)))
+                    U.comma(state.lastStake or odds.stake or 0)))
                 ui.result:SetTextColor(T.colors.red[1], T.colors.red[2], T.colors.red[3])
             elseif state.result == "walk" then
-                ui.result:SetText("|cff9c8a5aYou stood up with your coin.|r")
+                ui.result:SetText(string.format("|cff9c8a5aYou stood up with your %s gc.|r",
+                    U.comma(state.lastStake or 0)))
                 ui.result:SetTextColor(T.colors.muted[1], T.colors.muted[2], T.colors.muted[3])
             else
                 ui.result:SetText(sitting and "|cffffd700The die is in your hand.|r"

@@ -4060,6 +4060,53 @@ function D.Run()
         end)
     end)
 
+    test("a live hand with nothing on the felt cannot lock the table", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.campaign.paid = 2
+            scratch.backroom.live = true
+            scratch.backroom.stake = 0
+            scratch.backroom.max = 0
+        end, function(scratch)
+            expect(ns.Backroom.Sitting() == nil, "a stake-less hand was still on the felt")
+            expect(ns.Backroom.Open(1), "the table refused to deal after a broken hand")
+            expectEqual(scratch.credits, 950, "the fresh stake was not taken")
+            expect(ns.Backroom.Roll() ~= nil, "the fresh hand could not be thrown")
+        end)
+    end)
+
+    test("the settled hand remembers the stake it was played for", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            ns.Backroom.Open(1)
+            local real = math.random
+            math.random = function() return 1 end
+            local fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the hand did not settle")
+            local saved = ns.DB.Get().backroom
+            expectEqual(saved.stake, 0, "a settled hand kept the stake on the felt")
+            expectEqual(saved.lastStake, 50, "the settled hand forgot its own stake")
+            expect(ns.DB.Import(ns.DB.Export(), true), "the export did not import")
+            expectEqual(ns.DB.Get().backroom.lastStake, 50, "the stake was lost in the save")
+        end)
+    end)
+
+    test("standing up before the throw remembers the refunded stake", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            ns.Backroom.Open(2) -- refused: a tier one shop cannot sit at Sable's table
+            expectEqual(scratch.credits, 1000, "a refused seat still charged a stake")
+            ns.Backroom.Open(1)
+            expect(ns.Backroom.Walk(), "the room refused to let the player stand")
+            expectEqual(ns.DB.Get().backroom.lastStake, 50, "the walk forgot the refunded stake")
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

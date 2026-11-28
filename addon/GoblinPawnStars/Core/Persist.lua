@@ -158,6 +158,7 @@ local function defaults()
             losses = 0,
             run = 0,
             best = 0,
+            lastStake = 0,
         },
         settings = {
             sound = true,
@@ -485,6 +486,7 @@ local function normalize(db)
     backroom.run = math.max(0, math.floor(tonumber(backroom.run) or 0))
     backroom.best = math.max(0, math.floor(tonumber(backroom.best) or 0))
     backroom.payout = math.max(0, math.floor(tonumber(backroom.payout) or 0))
+    backroom.lastStake = U.clamp(math.floor(tonumber(backroom.lastStake) or 0), 0, 100000)
     if backroom.result ~= "win" and backroom.result ~= "lose" and backroom.result ~= "walk" then
         backroom.result = nil
     end

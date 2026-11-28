@@ -111,10 +111,26 @@ function B.Odds(stake)
     }
 end
 
+--- A live hand whose stake is gone cannot hold the table. A hand-edited or
+--  half-written save can leave `live` set with nothing on the felt, and the
+--  "already open" refusal would then lock the player out of the room forever.
+--  Repairing it here costs nothing: no credits were on the felt to lose.
+local function heal(s)
+    if not s or not s.live then return false end
+    if (tonumber(s.stake) or 0) > 0 then return false end
+    s.live = false
+    s.stake = 0
+    s.max = 0
+    s.turn = "you"
+    return true
+end
+
 --- The live hand, if one is on the felt.
 function B.Sitting()
     local s = state()
-    if not s or not s.live then return nil end
+    if not s then return nil end
+    heal(s)
+    if not s.live then return nil end
     return s
 end
 
@@ -123,6 +139,7 @@ function B.Open(index)
     local s = state()
     if not s then return false, "The back room is not ready." end
     if not B.Unlocked() then return false, (data().lines.locked or {})[1] or "The room is locked." end
+    heal(s)
     if s.live then return false, "A hand is already open." end
 
     local rung = rungAt(index)
@@ -138,6 +155,9 @@ function B.Open(index)
     db().credits = (tonumber(db().credits) or 0) - stake
     s.live = true
     s.stake = stake
+    -- The stake is remembered after the hand settles so the room can say what
+    -- was actually on the felt; `stake` itself goes back to zero with the pot.
+    s.lastStake = stake
     s.rung = tonumber(index) or 1
     s.max = math.max(2, math.floor(tonumber(data().opening) or 100))
     s.turn = "you"
@@ -231,6 +251,7 @@ function B.Walk()
     if not B.CanWalk() then return false, "The dice are already rolling." end
     local odds = B.Odds(s.stake)
     db().credits = (tonumber(db().credits) or 0) + odds.stake
+    s.lastStake = odds.stake
     s.live = false
     s.stake = 0
     s.max = 0

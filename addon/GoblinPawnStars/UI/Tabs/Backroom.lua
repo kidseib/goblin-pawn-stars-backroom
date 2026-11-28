@@ -1,6 +1,11 @@
 --[[ Goblin Pawn Stars -------------------------------------------------------
     UI/Tabs/Backroom.lua
     The back room: a deathroll table on green felt, one throw per click.
+
+    Layout is fixed to the tab host (744 x 508): a strip for the opponent and
+    the room's record, the felt where the hand happens, and a footer that holds
+    the house rules next to the throws already made. Nothing here polls; every
+    change arrives through Refresh() after a click.
 --------------------------------------------------------------------------- ]]
 
 local ADDON, ns = ...
@@ -10,98 +15,126 @@ local T = ns.Theme
 local W = ns.Widgets
 
 local DICE = "Interface\\Icons\\INV_Misc_Dice_02"
-local RULES = "|cff9c8a5aThe ceiling starts at %d. Whoever rolls a 1 loses the hand; any "
-    .. "other number becomes the other side's ceiling. The pot is the doubled stake "
-    .. "less the house's %d%%, and the stake is on the felt the moment you sit down.|r"
+local RULES = "The ceiling starts at %d. Whoever rolls a 1 loses the hand; any "
+    .. "other number becomes the other side's ceiling, so the range only shrinks. "
+    .. "The pot is the doubled stake less the house's %d%%. The stake goes on the "
+    .. "felt the moment you sit down and cannot be taken back once the die is thrown."
 
 ns.UI.Tabs.backroom = {
     title = "Back Room",
     icon = DICE,
     Create = function(parent)
-        local ui = { selected = 1, stakeButtons = {}, lastFilled = 0 }
+        local ui = { selected = 1, stakeButtons = {}, talk = "" }
 
         -------------------------------------------------------------------
-        -- The table's host
+        -- The room: who is dealing, what the room owes you, what it says
         -------------------------------------------------------------------
         local room = W.Panel(parent, "parchment")
         room:SetPoint("TOPLEFT", 0, 0)
         room:SetPoint("TOPRIGHT", 0, 0)
-        room:SetHeight(112)
+        room:SetHeight(116)
 
         local seal = W.Icon(room, 40, DICE)
         seal:SetPoint("TOPLEFT", 12, -12)
 
         local heading = W.Text(room, "THE BACK ROOM", 9, T.colors.goldDim)
-        heading:SetPoint("TOPLEFT", 62, -10)
+        heading:SetPoint("TOPLEFT", 62, -9)
 
-        ui.opponent = W.Text(room, "", 18, T.colors.gold)
-        ui.opponent:SetPoint("TOPLEFT", 62, -22)
-        ui.opponent:SetPoint("TOPRIGHT", -170, -22)
+        ui.opponent = W.Text(room, "", 19, T.colors.gold)
+        ui.opponent:SetPoint("TOPLEFT", 62, -21)
+        ui.opponent:SetPoint("TOPRIGHT", -186, -21)
 
         ui.opponentTitle = W.Text(room, "", 10, T.colors.muted)
-        ui.opponentTitle:SetPoint("TOPLEFT", 62, -44)
-        ui.opponentTitle:SetPoint("TOPRIGHT", -170, -44)
+        ui.opponentTitle:SetPoint("TOPLEFT", 62, -45)
+        ui.opponentTitle:SetPoint("TOPRIGHT", -186, -45)
 
         ui.record = W.Text(room, "", 10, T.colors.parchment)
-        ui.record:SetPoint("TOPRIGHT", -12, -12)
+        ui.record:SetPoint("TOPRIGHT", -12, -11)
         ui.record:SetJustifyH("RIGHT")
 
         ui.roomText = W.Text(room, "", 10, T.colors.parchment)
-        ui.roomText:SetPoint("TOPLEFT", 62, -62)
-        ui.roomText:SetPoint("TOPRIGHT", -12, -62)
-        ui.roomText:SetHeight(40)
+        ui.roomText:SetPoint("TOPLEFT", 62, -61)
+        ui.roomText:SetPoint("TOPRIGHT", -12, -61)
+        ui.roomText:SetHeight(28)
         ui.roomText:SetWordWrap(true)
-        ui.roomText:SetSpacing(2)
+        ui.roomText:SetSpacing(1)
+
+        -- The table's own voice. Two lines, so a long line wraps instead of
+        -- running under the seal.
+        ui.talk = W.Text(room, "", 10, T.colors.goldDim)
+        ui.talk:SetPoint("TOPLEFT", 62, -90)
+        ui.talk:SetPoint("TOPRIGHT", -12, -90)
+        ui.talk:SetHeight(24)
+        ui.talk:SetWordWrap(true)
 
         -------------------------------------------------------------------
         -- The felt
         -------------------------------------------------------------------
         local felt = W.Panel(parent, "panel")
-        felt:SetPoint("TOPLEFT", 0, -120)
-        felt:SetPoint("TOPRIGHT", 0, -120)
-        felt:SetHeight(206)
+        felt:SetPoint("TOPLEFT", 0, -124)
+        felt:SetPoint("TOPRIGHT", 0, -124)
+        felt:SetHeight(240)
 
         local feltLabel = W.Text(felt, "THE FELT", 9, T.colors.goldDim)
-        feltLabel:SetPoint("TOPLEFT", 12, -8)
+        feltLabel:SetPoint("TOPLEFT", 12, -7)
+
+        -- The ceiling is the whole game: one number that only ever falls.
+        ui.ceiling = W.Number(felt, "100", 34, T.colors.gold)
+        ui.ceiling:SetPoint("TOPLEFT", 12, -20)
 
         ui.ceilingCaption = W.Text(felt, "ROLLING 1-100", 9, T.colors.dim)
-        ui.ceilingCaption:SetPoint("TOPLEFT", 12, -26)
+        ui.ceilingCaption:SetPoint("TOPLEFT", 12, -58)
 
-        ui.ceiling = W.Number(felt, "100", 30, T.colors.gold)
-        ui.ceiling:SetPoint("TOPLEFT", 12, -38)
+        ui.rangeBar = W.Bar(felt, 214, 6, T.colors.gold)
+        ui.rangeBar:SetPoint("TOPLEFT", 12, -74)
+
+        ui.rangeCaption = W.Text(felt, "", 9, T.colors.dim)
+        ui.rangeCaption:SetPoint("TOPLEFT", 12, -84)
 
         ui.turn = W.Text(felt, "", 10, T.colors.muted)
-        ui.turn:SetPoint("LEFT", 96, -34)
+        ui.turn:SetPoint("TOPLEFT", 236, -30)
+        ui.turn:SetPoint("TOPRIGHT", -12, -30)
 
-        ui.yourRollCaption = W.Text(felt, "YOU", 9, T.colors.dim)
-        ui.yourRollCaption:SetPoint("TOPLEFT", 12, -84)
-        ui.yourRoll = W.Number(felt, "-", 26, T.colors.parchment)
-        ui.yourRoll:SetPoint("TOPLEFT", 12, -94)
-
-        ui.baronRollCaption = W.Text(felt, "THEM", 9, T.colors.dim)
-        ui.baronRollCaption:SetPoint("TOPLEFT", 96, -84)
-        ui.baronRoll = W.Number(felt, "-", 26, T.colors.parchment)
-        ui.baronRoll:SetPoint("TOPLEFT", 96, -94)
+        -- Two die tiles: your throw and the house's answer. A tile with nothing
+        -- on it reads "-", so an empty felt never looks like a zero.
+        local function tile(anchorX, caption)
+            local card = W.Panel(felt, "panel")
+            card:SetPoint("TOPLEFT", anchorX, -100)
+            card:SetSize(150, 62)
+            local label = W.Text(card, caption, 9, T.colors.dim)
+            label:SetPoint("TOPLEFT", 8, -6)
+            local icon = W.Icon(card, 22, DICE)
+            icon:SetPoint("TOPRIGHT", -8, -16)
+            local number = W.Number(card, "-", 30, T.colors.parchment)
+            number:SetPoint("TOPLEFT", 8, -20)
+            return number
+        end
+        ui.yourRoll = tile(12, "YOUR THROW")
+        ui.baronRoll = tile(172, "THE HOUSE")
 
         ui.result = W.Text(felt, "", 11, T.colors.gold)
-        ui.result:SetPoint("TOPRIGHT", -12, -84)
-        ui.result:SetWidth(210)
-        ui.result:SetJustifyH("RIGHT")
+        ui.result:SetPoint("TOPLEFT", 336, -100)
+        ui.result:SetPoint("TOPRIGHT", -12, -100)
+        ui.result:SetJustifyH("LEFT")
         ui.result:SetWordWrap(true)
-        ui.result:SetHeight(40)
+        ui.result:SetHeight(62)
 
-        -- Stake ladder. One button per rung; a rung the shop is too small for
-        -- stays visible but disabled, so the player can see what is coming.
+        -- Stake ladder. A rung the shop is too small for stays visible but
+        -- disabled, so the player can see what a bigger shop buys.
         for index = 1, 4 do
             local button = W.Button(felt, "", 104, 24, function()
                 ui.selected = index
                 if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
             end, "neutral")
-            button:SetPoint("BOTTOMLEFT", 12 + (index - 1) * 110, 52)
+            button:SetPoint("BOTTOMLEFT", 12 + (index - 1) * 112, 70)
             ui.stakeButtons[index] = button
         end
 
-        ui.rollButton = W.Button(felt, "Sit down", 190, 38, function()
+        ui.odds = W.Text(felt, "", 10, T.colors.muted)
+        ui.odds:SetPoint("BOTTOMLEFT", 12, 52)
+        ui.odds:SetPoint("BOTTOMRIGHT", -12, 52)
+
+        ui.rollButton = W.Button(felt, "Sit down", 200, 40, function()
             local live = ns.Backroom.Sitting()
             if live then
                 local round = ns.Backroom.Roll()
@@ -112,6 +145,7 @@ ns.UI.Tabs.backroom = {
                     local odds = ns.Backroom.Odds(round.stake or 0)
                     local vars = { name = name, pot = U.comma(odds.payout), stake = U.comma(odds.stake) }
                     local line = ns.Backroom.Line(round.won and "win" or "lose", vars)
+                    ui.talk = line
                     if ns.UI and ns.UI.Toast then
                         ns.UI.Toast(line ~= "" and line
                             or (round.won and "The pot is yours." or "The die found the one."))
@@ -128,14 +162,15 @@ ns.UI.Tabs.backroom = {
             end
             local rung = ns.Backroom.Rungs()[ui.selected]
             if ns.Sound then ns.Sound.Play("dice") end
-            if ns.UI and ns.UI.Toast and rung then
-                ns.UI.Toast(ns.Backroom.Line("open", { name = rung.name, pot = "" }))
+            if rung then
+                ui.talk = ns.Backroom.Line("open", { name = rung.name })
+                if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
             end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end, "gold")
-        ui.rollButton:SetPoint("BOTTOMLEFT", 12, 10)
+        ui.rollButton:SetPoint("BOTTOMLEFT", 12, 8)
 
-        ui.walkButton = W.Button(felt, "Sit out", 130, 38, function()
+        ui.walkButton = W.Button(felt, "Sit out", 140, 40, function()
             local ok, why = ns.Backroom.Walk()
             if not ok then
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(why or "The dice are already rolling.") end
@@ -143,38 +178,45 @@ ns.UI.Tabs.backroom = {
             end
             local rung = ns.Backroom.Rungs()[ui.selected]
             if ns.Sound then ns.Sound.Play("walk") end
-            if ns.UI and ns.UI.Toast then
-                ns.UI.Toast(ns.Backroom.Line("walk", { name = (rung and rung.name) or "The house" }))
-            end
+            ui.talk = ns.Backroom.Line("walk", { name = (rung and rung.name) or "The house" })
+            if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end, "neutral")
-        ui.walkButton:SetPoint("BOTTOMLEFT", 208, 10)
+        ui.walkButton:SetPoint("BOTTOMLEFT", 220, 8)
 
         -------------------------------------------------------------------
-        -- The transcript
+        -- Footer: the rules next to the throws already made
         -------------------------------------------------------------------
-        local log = W.Panel(parent, "panel")
-        log:SetPoint("TOPLEFT", 0, -334)
-        log:SetPoint("TOPRIGHT", 0, -334)
-        log:SetHeight(92)
+        local footer = W.Panel(parent, "panel")
+        footer:SetPoint("TOPLEFT", 0, -372)
+        footer:SetPoint("TOPRIGHT", 0, -372)
+        footer:SetHeight(136)
 
-        local logLabel = W.Text(log, "LAST THROWS", 9, T.colors.goldDim)
-        logLabel:SetPoint("TOPLEFT", 12, -8)
+        local rulesLabel = W.Text(footer, "HOUSE RULES", 9, T.colors.goldDim)
+        rulesLabel:SetPoint("TOPLEFT", 12, -7)
 
-        ui.transcript = W.Text(log, "", 11, T.colors.parchment)
-        ui.transcript:SetPoint("TOPLEFT", 12, -24)
-        ui.transcript:SetPoint("TOPRIGHT", -12, -24)
-        ui.transcript:SetWordWrap(true)
-        ui.transcript:SetHeight(38)
-
-        ui.rules = W.Text(log, string.format(RULES,
+        ui.rules = W.Text(footer, string.format(RULES,
             tonumber(ns.Data.Backroom.opening) or 100,
             math.floor((tonumber(ns.Data.Backroom.rake) or 0) * 100 + 0.5)),
             9, T.colors.dim)
-        ui.rules:SetPoint("BOTTOMLEFT", 12, 8)
-        ui.rules:SetPoint("BOTTOMRIGHT", -12, 8)
+        ui.rules:SetPoint("TOPLEFT", 12, -21)
+        ui.rules:SetWidth(360)
         ui.rules:SetWordWrap(true)
-        ui.rules:SetHeight(28)
+        ui.rules:SetHeight(78)
+
+        local logLabel = W.Text(footer, "LAST THROWS", 9, T.colors.goldDim)
+        logLabel:SetPoint("TOPLEFT", 392, -7)
+
+        ui.transcript = W.Text(footer, "", 11, T.colors.parchment)
+        ui.transcript:SetPoint("TOPLEFT", 392, -23)
+        ui.transcript:SetPoint("TOPRIGHT", -12, -23)
+        ui.transcript:SetWordWrap(true)
+        ui.transcript:SetHeight(70)
+
+        ui.session = W.Text(footer, "", 9, T.colors.muted)
+        ui.session:SetPoint("BOTTOMLEFT", 392, 8)
+        ui.session:SetPoint("BOTTOMRIGHT", -12, 8)
+        ui.session:SetWordWrap(true)
 
         -------------------------------------------------------------------
         -- Refresh
@@ -183,6 +225,13 @@ ns.UI.Tabs.backroom = {
             local sitting = ns.Backroom.Sitting()
             if sitting then return sitting.rung or 1 end
             return ui.selected
+        end
+
+        local function dieColor(text)
+            local value = tonumber(text)
+            if value == nil then return T.colors.dim end
+            if value == 1 then return T.colors.red end
+            return T.colors.parchment
         end
 
         function ui.Refresh()
@@ -195,13 +244,14 @@ ns.UI.Tabs.backroom = {
             local rungs = ns.Backroom.Rungs()
             local index = currentRungIndex()
             local rung = rungs[index] or rungs[1]
+            local state = db.backroom or {}
 
             ui.opponent:SetText(rung and rung.name or "The table")
             ui.opponentTitle:SetText(rung and rung.title or "")
 
             local record = ns.Backroom.Record()
             if record.hands > 0 then
-                ui.record:SetText(string.format("%d won / %d lost\nbest hand %s gc",
+                ui.record:SetText(string.format("%d won / %d lost\nbest hand +%s gc",
                     record.wins, record.losses, U.comma(record.best)))
             else
                 ui.record:SetText("no hands played")
@@ -212,14 +262,17 @@ ns.UI.Tabs.backroom = {
                     .. "\n|cff9c8a5aSettle the second cartel payment and the curtain opens.|r")
             elseif sitting then
                 ui.roomText:SetText(string.format(
-                    "%s has %s of your coin on the felt. There is no walking away from a thrown die.",
+                    "%s holds %s of your coin on the felt.",
                     rung and rung.name or "The house", U.comma(sitting.stake or 0)))
             else
                 local odds = ns.Backroom.Odds(rung and rung.stake or 0)
                 ui.roomText:SetText(string.format(
-                    "%s will sit with you for %s gc. Win and the pot pays %s after the house's cut.",
+                    "%s will sit with you for %s gc. A won hand pays %s after the house's cut.",
                     rung and rung.name or "The table", U.comma(odds.stake), U.comma(odds.payout)))
             end
+
+            ui.talk:SetText(ui.talk ~= "" and ui.talk
+                or "|cff9c8a5aAn honest coin and a dishonest room.|r")
 
             -- Stake ladder
             for position, button in ipairs(ui.stakeButtons) do
@@ -236,19 +289,30 @@ ns.UI.Tabs.backroom = {
                 end
             end
 
-            -- The felt
-            local odds = ns.Backroom.Odds(sitting and sitting.stake or (rung and rung.stake) or 0)
-            local ceiling = sitting and math.max(2, math.floor(tonumber(sitting.max) or 0))
-                or (tonumber(ns.Data.Backroom.opening) or 100)
+            -- The ceiling and its bar. The bar is the remaining range against a
+            -- fresh opening, so a shrinking ceiling is something you can see.
+            local opening = math.max(2, math.floor(tonumber(ns.Data.Backroom.opening) or 100))
+            local ceiling = sitting and math.max(2, math.floor(tonumber(sitting.max) or 0)) or opening
             ui.ceiling:SetText(tostring(ceiling))
             ui.ceilingCaption:SetText(string.format("ROLLING 1-%d", ceiling))
+            ui.ceiling:SetTextColor(sitting and T.colors.gold[1] or T.colors.gold[1],
+                sitting and T.colors.gold[2] or T.colors.gold[2],
+                sitting and T.colors.gold[3] or T.colors.gold[3])
+            ui.rangeBar:SetValue(ceiling, opening)
+            ui.rangeBar:SetColor(ceiling <= 10 and T.colors.red
+                or (ceiling <= 35 and T.colors.gold or T.colors.green))
+            ui.rangeCaption:SetText(string.format("ceiling %d of %d", ceiling, opening))
 
+            local odds = ns.Backroom.Odds(sitting and sitting.stake or (rung and rung.stake) or 0)
             if sitting then
                 ui.turn:SetText("the die is yours - throw it")
                 ui.rollButton:SetLabel("ROLL")
                 ui.rollButton:SetState(true)
                 ui.walkButton:SetLabel(ns.Backroom.CanWalk() and "Sit out" or "Forfeit")
                 ui.walkButton:SetState(true)
+                ui.odds:SetText(string.format(
+                    "On the felt: %s gc. A won hand pays %s gc (pot %s less %s house).",
+                    U.comma(odds.stake), U.comma(odds.payout), U.comma(odds.gross), U.comma(odds.rake)))
             else
                 ui.turn:SetText(unlocked and "pick a stake, then sit down" or "the curtain is shut")
                 ui.rollButton:SetLabel(unlocked and "Sit down" or "Locked")
@@ -256,10 +320,12 @@ ns.UI.Tabs.backroom = {
                     and (tonumber(db.credits) or 0) >= (rung and rung.stake or 0))
                 ui.walkButton:SetLabel("Sit out")
                 ui.walkButton:SetState(false)
+                ui.odds:SetText(string.format(
+                    "Stake %s gc - a won hand pays %s gc (pot %s less %s house).",
+                    U.comma(odds.stake), U.comma(odds.payout), U.comma(odds.gross), U.comma(odds.rake)))
             end
 
-            -- Last throw of each side and the transcript strip
-            local state = db.backroom or {}
+            -- Last throw of each side, the transcript strip and this session
             local rolls = state.rolls or {}
             local yourRoll, baronRoll = "-", "-"
             local parts = {}
@@ -268,22 +334,29 @@ ns.UI.Tabs.backroom = {
                 parts[#parts + 1] = string.format("%s |cffd8c88a%d|r",
                     entry.who == "you" and "you" or "them", entry.v or 0)
             end
+
             local previousYou, previousBaron = ui.yourRoll.__shown, ui.baronRoll.__shown
             ui.yourRoll:SetText(yourRoll)
             ui.baronRoll:SetText(baronRoll)
             ui.yourRoll.__shown, ui.baronRoll.__shown = yourRoll, baronRoll
+            local yourColor, baronColor = dieColor(yourRoll), dieColor(baronRoll)
+            ui.yourRoll:SetTextColor(yourColor[1], yourColor[2], yourColor[3])
+            ui.baronRoll:SetTextColor(baronColor[1], baronColor[2], baronColor[3])
             if ns.Anim and ns.Anim.Pulse then
                 if previousYou and previousYou ~= yourRoll then ns.Anim.Pulse(ui.yourRoll, 1.35, 0.22) end
-                if previousBaron and previousBaron ~= baronRoll then ns.Anim.Pulse(ui.baronRoll, 1.35, 0.22) end
+                if previousBaron and previousBaron ~= baronRoll then
+                    ns.Anim.Pulse(ui.baronRoll, 1.35, 0.22)
+                end
             end
-            ui.yourRoll:SetTextColor(tonumber(yourRoll) == 1 and T.colors.red[1] or T.colors.parchment[1],
-                tonumber(yourRoll) == 1 and T.colors.red[2] or T.colors.parchment[2],
-                tonumber(yourRoll) == 1 and T.colors.red[3] or T.colors.parchment[3])
-            ui.baronRoll:SetTextColor(tonumber(baronRoll) == 1 and T.colors.red[1] or T.colors.parchment[1],
-                tonumber(baronRoll) == 1 and T.colors.red[2] or T.colors.parchment[2],
-                tonumber(baronRoll) == 1 and T.colors.red[3] or T.colors.parchment[3])
             ui.transcript:SetText(#parts > 0 and table.concat(parts, "   ")
                 or "|cff9c8a5aNothing thrown yet.|r")
+            if record.hands > 0 then
+                ui.session:SetText(string.format("%d hands at this table - %d won, %d lost%s",
+                    record.hands, record.wins, record.losses,
+                    record.run > 1 and string.format(", %d in a row", record.run) or ""))
+            else
+                ui.session:SetText("")
+            end
 
             if state.result == "win" then
                 ui.result:SetText(string.format("|cff7bd66bYou took the pot: +%s gc|r",
@@ -299,7 +372,7 @@ ns.UI.Tabs.backroom = {
                 ui.result:SetTextColor(T.colors.muted[1], T.colors.muted[2], T.colors.muted[3])
             else
                 ui.result:SetText(sitting and "|cffffd700The die is in your hand.|r"
-                    or "|cff9c8a5aAn honest coin and a dishonest room.|r")
+                    or "|cff9c8a5aThe house never hurries.|r")
                 ui.result:SetTextColor(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3])
             end
         end

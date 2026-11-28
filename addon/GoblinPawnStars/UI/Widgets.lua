@@ -365,6 +365,29 @@ function W.ItemTooltip(frame, getRecord)
     end)
 end
 
+--- A plain tooltip for any frame. `lines` is a table of {text, r, g, b} rows, or
+--  a function returning one, so a button can describe live numbers. Guarded on
+--  both ends: no GameTooltip means no tooltip, never an error.
+function W.Tip(frame, lines)
+    if not frame or not frame.SetScript then return end
+    frame:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        local rows = type(lines) == "function" and lines() or lines
+        if type(rows) ~= "table" or #rows == 0 then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        local first = rows[1]
+        GameTooltip:SetText(first[1] or "", first[2] or 1, first[3] or 1, first[4] or 1, true)
+        for index = 2, #rows do
+            local row = rows[index]
+            GameTooltip:AddLine(row[1] or "", row[2] or 0.9, row[3] or 0.9, row[4] or 0.9, true)
+        end
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function()
+        if GameTooltip then GameTooltip:Hide() end
+    end)
+end
+
 function W.Divider(parent, width, height)
     local line = parent:CreateTexture(nil, "ARTWORK")
     T.Fill(line, 0.40, 0.33, 0.16, 0.7)

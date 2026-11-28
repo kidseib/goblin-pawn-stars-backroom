@@ -133,6 +133,34 @@ ns.UI.Tabs.backroom = {
             end, "neutral")
             button:SetPoint("BOTTOMLEFT", 12 + (index - 1) * 112, 70)
             ui.stakeButtons[index] = button
+
+            -- A disabled button has to say why it is disabled: the stake ladder
+            -- is the room's whole menu.
+            W.Tip(button, function()
+                local entries = ns.Backroom.Rungs()
+                local entry = entries[index]
+                if not entry then return { { "This table is not dealing." } } end
+                local live = ns.Backroom.Sitting()
+                local rows = {
+                    { string.format("%s - %s gc", entry.name, U.comma(entry.stake)), 0.94, 0.78, 0.33 },
+                    { entry.title or "", 0.72, 0.68, 0.57 },
+                    { string.format("Opens at %d, pays %d standing for a won hand.",
+                        entry.opening or 0, entry.rep or 0), 0.85, 0.82, 0.7 },
+                }
+                local shopTier = tonumber(DB.Get().tier) or 1
+                if shopTier < (entry.tier or 1) then
+                    rows[#rows + 1] = { string.format("Needs a tier %d shop; yours is tier %d.",
+                        entry.tier or 1, shopTier), 0.86, 0.38, 0.32 }
+                elseif (tonumber(DB.Get().credits) or 0) < entry.stake then
+                    rows[#rows + 1] = { string.format("You are %s gc short.",
+                        U.comma(entry.stake - (tonumber(DB.Get().credits) or 0))), 0.86, 0.38, 0.32 }
+                elseif live then
+                    rows[#rows + 1] = { "Finish the hand on the felt first.", 0.86, 0.38, 0.32 }
+                else
+                    rows[#rows + 1] = { "Click to pick this table, then sit down.", 0.55, 0.8, 0.5 }
+                end
+                return rows
+            end)
         end
 
         ui.odds = W.Text(felt, "", 10, T.colors.muted)
@@ -140,6 +168,10 @@ ns.UI.Tabs.backroom = {
         ui.odds:SetPoint("BOTTOMRIGHT", -12, 52)
 
         ui.rollButton = W.Button(felt, "Sit down", 200, 40, function()
+            if not ns.Backroom.Unlocked() then
+                if ns.UI and ns.UI.ShowTab then ns.UI.ShowTab("deed") end
+                return
+            end
             if ns.Backroom.Pending() > 0 then
                 local ok, paid = ns.Backroom.Take()
                 if not ok then
@@ -287,8 +319,10 @@ ns.UI.Tabs.backroom = {
             end
 
             if not unlocked then
-                ui.roomText:SetText((ns.Data.Backroom.lines.locked or {})[1]
-                    .. "\n|cff9c8a5aSettle the second cartel payment and the curtain opens.|r")
+                local paid = math.max(0, math.floor(tonumber(db.campaign and db.campaign.paid) or 0))
+                ui.roomText:SetText(string.format(
+                    "%s\n|cff9c8a5aThe Deed has had %d of 2 payments. The button below takes you there.|r",
+                    (ns.Data.Backroom.lines.locked or {})[1] or "The room is locked.", math.min(paid, 2)))
             elseif sitting then
                 ui.roomText:SetText(string.format(
                     "%s holds %s of your coin on the felt.",
@@ -361,9 +395,10 @@ ns.UI.Tabs.backroom = {
                     U.comma(odds.stake), U.comma(odds.payout), U.comma(odds.gross), U.comma(odds.rake)))
             else
                 ui.turn:SetText(unlocked and "pick a stake, then sit down" or "the curtain is shut")
-                ui.rollButton:SetLabel(unlocked and "Sit down" or "Locked")
+                ui.rollButton:SetLabel(unlocked and "Sit down" or "See The Deed")
                 ui.rollButton:SetState(unlocked and rung ~= nil and rung.allowed
                     and (tonumber(db.credits) or 0) >= (rung and rung.stake or 0))
+                if not unlocked then ui.rollButton:SetState(true) end
                 ui.walkButton:SetLabel("Sit out")
                 ui.walkButton:SetState(false)
                 ui.walkButton:SetTone("neutral")

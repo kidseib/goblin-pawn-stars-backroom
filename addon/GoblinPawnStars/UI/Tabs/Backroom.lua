@@ -135,6 +135,19 @@ ns.UI.Tabs.backroom = {
         ui.odds:SetPoint("BOTTOMRIGHT", -12, 52)
 
         ui.rollButton = W.Button(felt, "Sit down", 200, 40, function()
+            if ns.Backroom.Pending() > 0 then
+                local ok, paid = ns.Backroom.Take()
+                if not ok then
+                    if ns.UI and ns.UI.Toast then ns.UI.Toast(tostring(paid or "Nothing to take.")) end
+                    return
+                end
+                if ns.Sound then ns.Sound.Play("coin") end
+                if ns.UI and ns.UI.Toast then
+                    ns.UI.Toast(string.format("You take %s gc off the felt.", U.comma(paid or 0)))
+                end
+                if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
+                return
+            end
             local live = ns.Backroom.Sitting()
             if live then
                 local round = ns.Backroom.Roll()
@@ -171,6 +184,19 @@ ns.UI.Tabs.backroom = {
         ui.rollButton:SetPoint("BOTTOMLEFT", 12, 8)
 
         ui.walkButton = W.Button(felt, "Sit out", 140, 40, function()
+            if ns.Backroom.Pending() > 0 then
+                local ok, staked = ns.Backroom.Ride()
+                if not ok then
+                    if ns.UI and ns.UI.Toast then ns.UI.Toast(tostring(staked or "Nothing to ride.")) end
+                    return
+                end
+                if ns.Sound then ns.Sound.Play("dice") end
+                if ns.UI and ns.UI.Toast then
+                    ns.UI.Toast(string.format("Your %s gc rides on the next hand.", U.comma(staked or 0)))
+                end
+                if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
+                return
+            end
             local ok, why = ns.Backroom.Walk()
             if not ok then
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(why or "The dice are already rolling.") end
@@ -303,13 +329,26 @@ ns.UI.Tabs.backroom = {
                 or (ceiling <= 35 and T.colors.gold or T.colors.green))
             ui.rangeCaption:SetText(string.format("ceiling %d of %d", ceiling, opening))
 
+            local pending = ns.Backroom.Pending()
             local odds = ns.Backroom.Odds(sitting and sitting.stake or (rung and rung.stake) or 0)
-            if sitting then
+            if pending > 0 then
+                local rideOdds = ns.Backroom.Odds(pending)
+                ui.turn:SetText("the pot is on the felt - take it or ride it")
+                ui.rollButton:SetLabel(string.format("TAKE %s gc", U.comma(pending)))
+                ui.rollButton:SetState(true)
+                ui.walkButton:SetLabel(string.format("RIDE %s gc", U.comma(pending)))
+                ui.walkButton:SetState(true)
+                ui.walkButton:SetTone("danger")
+                ui.odds:SetText(string.format(
+                    "Riding pays %s gc if the next hand holds (pot %s less %s house); lose and the felt takes it all.",
+                    U.comma(rideOdds.payout), U.comma(rideOdds.gross), U.comma(rideOdds.rake)))
+            elseif sitting then
                 ui.turn:SetText("the die is yours - throw it")
                 ui.rollButton:SetLabel("ROLL")
                 ui.rollButton:SetState(true)
                 ui.walkButton:SetLabel(ns.Backroom.CanWalk() and "Sit out" or "Forfeit")
                 ui.walkButton:SetState(true)
+                ui.walkButton:SetTone("neutral")
                 ui.odds:SetText(string.format(
                     "On the felt: %s gc. A won hand pays %s gc (pot %s less %s house).",
                     U.comma(odds.stake), U.comma(odds.payout), U.comma(odds.gross), U.comma(odds.rake)))
@@ -320,6 +359,7 @@ ns.UI.Tabs.backroom = {
                     and (tonumber(db.credits) or 0) >= (rung and rung.stake or 0))
                 ui.walkButton:SetLabel("Sit out")
                 ui.walkButton:SetState(false)
+                ui.walkButton:SetTone("neutral")
                 ui.odds:SetText(string.format(
                     "Stake %s gc - a won hand pays %s gc (pot %s less %s house).",
                     U.comma(odds.stake), U.comma(odds.payout), U.comma(odds.gross), U.comma(odds.rake)))
@@ -358,7 +398,11 @@ ns.UI.Tabs.backroom = {
                 ui.session:SetText("")
             end
 
-            if state.result == "win" then
+            if pending > 0 then
+                ui.result:SetText(string.format("|cffffd700%s gc sits on the felt.|r\n|cff9c8a5aTake it, or ride it for a bigger pot.|r",
+                    U.comma(pending)))
+                ui.result:SetTextColor(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3])
+            elseif state.result == "win" then
                 ui.result:SetText(string.format("|cff7bd66bYou took the pot: +%s gc|r",
                     U.comma(state.payout or 0)))
                 ui.result:SetTextColor(T.colors.green[1], T.colors.green[2], T.colors.green[3])

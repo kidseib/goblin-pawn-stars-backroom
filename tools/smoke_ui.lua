@@ -1295,6 +1295,24 @@ function __smoke()
             if __NS.Backroom.Sitting() and (scratch.backroom.rolls or {})[1] == nil then
                 error("a live hand kept no transcript")
             end
+            -- Force a win so the pot, the ride and the take are exercised too:
+            -- the felt has a second action that only exists while a pot waits.
+            local realRandom = math.random
+            local draws = { 40, 1 }
+            local position = 0
+            math.random = function() position = position + 1; return draws[position] or 1 end
+            local fine = pcall(__NS.Backroom.Roll)
+            math.random = realRandom
+            if not fine then error("the hand did not settle") end
+            local pending = __NS.Backroom.Pending()
+            if pending <= 0 then error("a won hand left no pot on the felt") end
+            local rode = __NS.Backroom.Ride()
+            if not rode then error("the pot refused to ride") end
+            if not __NS.Backroom.Sitting() then error("riding did not open a hand") end
+            math.random = function() return 1 end
+            pcall(__NS.Backroom.Roll)
+            math.random = realRandom
+            if __NS.Backroom.Pending() ~= 0 then error("a lost ride left a pot behind") end
         end)
         __NS.db = real
         if not ok then error(err) end

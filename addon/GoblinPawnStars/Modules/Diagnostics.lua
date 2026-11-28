@@ -3996,7 +3996,13 @@ function D.Run()
             math.random = real
             expect(fine, round)
             expectEqual(round.won, true, "a rolled one did not lose the hand for the Baron")
+            -- The pot waits on the felt now; nothing reaches the wallet until
+            -- the player takes it.
+            expectEqual(scratch.credits, 950, "a won hand paid into the wallet by itself")
+            expectEqual(ns.Backroom.Pending(), 92, "the pot was not left on the felt less the rake")
+            expect(ns.Backroom.Take(), "the pot could not be taken")
             expectEqual(scratch.credits, 1042, "the pot was not paid less the rake")
+            expectEqual(ns.Backroom.Pending(), 0, "the felt still held a taken pot")
             expectEqual(ns.Backroom.Record().wins, 1, "the win was not recorded")
             expect(ns.Backroom.Sitting() == nil, "the felt still had a live hand")
             expectEqual(scratch.reputation, standingBefore + 1, "the win paid no standing")
@@ -4104,6 +4110,80 @@ function D.Run()
             ns.Backroom.Open(1)
             expect(ns.Backroom.Walk(), "the room refused to let the player stand")
             expectEqual(ns.DB.Get().backroom.lastStake, 50, "the walk forgot the refunded stake")
+        end)
+    end)
+
+    test("a ridden pot is staked again without ever reaching the wallet", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            ns.Backroom.Open(1)
+            local real = math.random
+            math.random = function() return 1 end -- the player opens with a one? no: baron loses
+            -- Player draws 50, the Baron answers 1: the player wins the hand.
+            local draws = { 50, 1 }
+            local index = 0
+            math.random = function() index = index + 1; return draws[index] or 1 end
+            local fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the hand did not settle")
+            expectEqual(ns.Backroom.Pending(), 92, "the won pot was not on the felt")
+
+            expect(ns.Backroom.Ride(), "the pot refused to ride")
+            expectEqual(scratch.credits, 950, "riding the pot paid the wallet")
+            expectEqual(ns.Backroom.Pending(), 0, "the ridden pot stayed pending")
+            local sitting = ns.Backroom.Sitting()
+            expect(sitting, "riding did not open a hand")
+            expectEqual(sitting.stake, 92, "the ride did not re-stake the pot")
+
+            -- Losing the ridden hand leaves the whole pot with the house.
+            math.random = function() return 1 end
+            fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the ridden hand did not settle")
+            expectEqual(scratch.credits, 950, "a lost ride paid something back")
+            expectEqual(ns.Backroom.Pending(), 0, "a lost ride left a pot behind")
+        end)
+    end)
+
+    test("a waiting pot survives a reload and cannot be doubled by one", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            ns.Backroom.Open(1)
+            local real = math.random
+            local draws = { 60, 1 }
+            local index = 0
+            math.random = function() index = index + 1; return draws[index] or 1 end
+            local fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the hand did not settle")
+            expectEqual(ns.Backroom.Pending(), 92, "the pot was not on the felt")
+
+            local encoded = ns.DB.Export()
+            expect(ns.DB.Import(encoded, true), "the export did not import")
+            expectEqual(ns.Backroom.Pending(), 92, "reloading lost the pot")
+            expect(ns.Backroom.Take(), "the pot could not be taken after a reload")
+            -- Import swaps the live table, so read the credits back through it.
+            expectEqual(ns.DB.Get().credits, 1042, "the pot did not pay exactly once")
+            expect(not ns.Backroom.Take(), "the pot could be taken twice")
+        end)
+    end)
+
+    test("a save that claims a hand and a pot at once keeps only the hand", function()
+        withScratch(function(scratch)
+            scratch.credits = 1000
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            local backroom = ns.DB.Get().backroom
+            backroom.live = true
+            backroom.stake = 50
+            backroom.pending = 5000
+            ns.DB.Normalize(ns.DB.Get())
+            expectEqual(backroom.pending, 0, "a corrupt save was allowed to keep a free pot")
+            expectEqual(backroom.stake, 50, "the hand lost its stake to the repair")
         end)
     end)
 

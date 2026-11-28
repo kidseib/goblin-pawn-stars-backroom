@@ -140,6 +140,9 @@ function B.Open(index)
     if not s then return false, "The back room is not ready." end
     if not B.Unlocked() then return false, (data().lines.locked or {})[1] or "The room is locked." end
     heal(s)
+    if (tonumber(s.pending) or 0) > 0 then
+        return false, "Take the pot off the felt before you sit down again."
+    end
     if s.live then return false, "A hand is already open." end
 
     local rung = rungAt(index)
@@ -164,10 +167,15 @@ function B.Open(index)
     s.rolls = {}
     s.result = nil
     s.payout = 0
+    s.ride = 0
     s.hands = (tonumber(s.hands) or 0) + 1
     return true, rung
 end
 
+--- Resolves a hand. A win does not pay into the wallet: the pot sits on the
+--  felt as `pending` until the player takes it or rides it, which is the whole
+--  decision the table is built around. This is also the only place the house
+--  can take a stake, so no path pays a hand twice.
 local function settle(s, won)
     local odds = B.Odds(s.stake)
     s.live = false
@@ -175,27 +183,21 @@ local function settle(s, won)
     s.payout = won and odds.payout or 0
     s.max = 0
     s.turn = "you"
-
-    local rung = rungAt(s.rung)
-    local name = (rung and rung.name) or "the house"
+    s.stake = 0
 
     if won then
-        db().credits = (tonumber(db().credits) or 0) + odds.payout
+        s.pending = odds.payout
         s.wins = (tonumber(s.wins) or 0) + 1
         s.run = (tonumber(s.run) or 0) + 1
         s.best = math.max(tonumber(s.best) or 0, odds.payout - odds.stake)
         db().reputation = math.min(1000, (tonumber(db().reputation) or 0) + (tonumber(data().repWin) or 0))
-        if ns.History and ns.History.Add then
-            ns.History.Add({
-                kind = "backroom",
-                text = "Won the deathroll against " .. name,
-                detail = string.format("pot %s, house %s", U.comma(odds.gross), U.comma(odds.rake)),
-                amount = odds.payout - odds.stake,
-            })
-        end
     else
+        s.pending = 0
         s.losses = (tonumber(s.losses) or 0) + 1
         s.run = 0
+        s.ride = 0
+        local rung = rungAt(s.rung)
+        local name = (rung and rung.name) or "the house"
         if ns.History and ns.History.Add then
             ns.History.Add({
                 kind = "backroom",
@@ -206,7 +208,6 @@ local function settle(s, won)
         end
     end
 
-    s.stake = 0
     return won
 end
 
@@ -241,6 +242,65 @@ function B.Roll()
     s.turn = "you"
     round.won = nil
     return round
+end
+
+--- What is on the felt waiting for the player, if anything.
+function B.Pending()
+    local s = state()
+    return math.max(0, math.floor(tonumber(s and s.pending) or 0))
+end
+
+--- Credits the pot that is sitting on the felt. This is the only place a won
+--  hand reaches the wallet, so riding a pot can never pay twice.
+function B.Take()
+    local s = state()
+    if not s then return false, "The back room is not ready." end
+    local pending = math.max(0, math.floor(tonumber(s.pending) or 0))
+    if pending <= 0 then return false, "Nothing is on the felt." end
+    local rung = rungAt(s.rung)
+    local name = (rung and rung.name) or "the house"
+    local stake = math.max(0, math.floor(tonumber(s.lastStake) or 0))
+    local rides = tonumber(s.ride) or 0
+    db().credits = (tonumber(db().credits) or 0) + pending
+    s.pending = 0
+    s.result = "win"
+    s.payout = pending
+    if ns.History and ns.History.Add then
+        ns.History.Add({
+            kind = "backroom",
+            text = "Won the deathroll against " .. name,
+            detail = rides > 0
+                and string.format("rode the pot %d time%s", rides, rides == 1 and "" or "s")
+                or string.format("pot %s", U.comma(pending)),
+            amount = pending - stake,
+        })
+    end
+    s.ride = 0
+    return true, pending
+end
+
+--- Puts the pot back on the felt as the next stake. No credit moves: the money
+--  was never in the wallet, it is simply staked again for another hand, which
+--  is why riding can never create credits.
+function B.Ride()
+    local s = state()
+    if not s then return false, "The back room is not ready." end
+    local pending = math.max(0, math.floor(tonumber(s.pending) or 0))
+    if pending <= 0 then return false, "Nothing is on the felt to ride." end
+    if pending > MAX_STAKE then return false, "That pot is more than this table will cover." end
+    if s.live then return false, "A hand is already open." end
+    s.pending = 0
+    s.live = true
+    s.stake = pending
+    s.lastStake = pending
+    s.max = math.max(2, math.floor(tonumber(data().opening) or 100))
+    s.turn = "you"
+    s.rolls = {}
+    s.result = nil
+    s.payout = 0
+    s.hands = (tonumber(s.hands) or 0) + 1
+    s.ride = (tonumber(s.ride) or 0) + 1
+    return true, pending
 end
 
 --- Standing up while the dice are still in the cup refunds the stake. Once a

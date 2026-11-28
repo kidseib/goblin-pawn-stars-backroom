@@ -18,6 +18,12 @@ local CUES = {
     reject = { "IG_MAINMENU_CLOSE", "LOOT_WINDOW_CLOSE" },
     achievement = { "ACHIEVEMENT_MENU_OPEN", "IG_CHARACTER_INFO_OPEN" },
     error = { "IG_MAINMENU_CLOSE" },
+    -- The back room. Dice and felt sounds are guesses at the client's kit and
+    -- every one of them falls back to a cue that already exists, so a missing
+    -- sound is silence rather than an error.
+    dice = { "UI_GAMBLING_DICE_ROLL", "IG_MAINMENU_OPTION_CHECKBOX_ON", "COIN_PICKUP" },
+    loss = { "IG_MAINMENU_CLOSE", "LOOT_WINDOW_CLOSE" },
+    walk = { "IG_MAINMENU_OPTION_CHECKBOX_ON", "IG_CHARACTER_INFO_OPEN" },
 }
 
 function S.Enabled()

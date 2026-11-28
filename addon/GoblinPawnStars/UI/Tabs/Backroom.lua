@@ -105,10 +105,18 @@ ns.UI.Tabs.backroom = {
             local live = ns.Backroom.Sitting()
             if live then
                 local round = ns.Backroom.Roll()
+                if ns.Sound then ns.Sound.Play("dice") end
                 if round and round.won ~= nil then
-                    local verb = round.won and "The pot is yours." or "The die found the one."
-                    if ns.UI and ns.UI.Toast then ns.UI.Toast(verb) end
-                    if ns.Sound then ns.Sound.Play(round.won and "coin" or "close") end
+                    local rung = ns.Backroom.Rungs()[round.rung or live.rung or 1]
+                    local name = (rung and rung.name) or "the house"
+                    local odds = ns.Backroom.Odds(round.stake or 0)
+                    local vars = { name = name, pot = U.comma(odds.payout), stake = U.comma(odds.stake) }
+                    local line = ns.Backroom.Line(round.won and "win" or "lose", vars)
+                    if ns.UI and ns.UI.Toast then
+                        ns.UI.Toast(line ~= "" and line
+                            or (round.won and "The pot is yours." or "The die found the one."))
+                    end
+                    if ns.Sound then ns.Sound.Play(round.won and "coin" or "loss") end
                 end
                 if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
                 return
@@ -117,6 +125,11 @@ ns.UI.Tabs.backroom = {
             if not ok then
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(why or "The table stays shut.") end
                 return
+            end
+            local rung = ns.Backroom.Rungs()[ui.selected]
+            if ns.Sound then ns.Sound.Play("dice") end
+            if ns.UI and ns.UI.Toast and rung then
+                ns.UI.Toast(ns.Backroom.Line("open", { name = rung.name, pot = "" }))
             end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end, "gold")
@@ -127,6 +140,11 @@ ns.UI.Tabs.backroom = {
             if not ok then
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(why or "The dice are already rolling.") end
                 return
+            end
+            local rung = ns.Backroom.Rungs()[ui.selected]
+            if ns.Sound then ns.Sound.Play("walk") end
+            if ns.UI and ns.UI.Toast then
+                ns.UI.Toast(ns.Backroom.Line("walk", { name = (rung and rung.name) or "The house" }))
             end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end, "neutral")
@@ -250,8 +268,14 @@ ns.UI.Tabs.backroom = {
                 parts[#parts + 1] = string.format("%s |cffd8c88a%d|r",
                     entry.who == "you" and "you" or "them", entry.v or 0)
             end
+            local previousYou, previousBaron = ui.yourRoll.__shown, ui.baronRoll.__shown
             ui.yourRoll:SetText(yourRoll)
             ui.baronRoll:SetText(baronRoll)
+            ui.yourRoll.__shown, ui.baronRoll.__shown = yourRoll, baronRoll
+            if ns.Anim and ns.Anim.Pulse then
+                if previousYou and previousYou ~= yourRoll then ns.Anim.Pulse(ui.yourRoll, 1.35, 0.22) end
+                if previousBaron and previousBaron ~= baronRoll then ns.Anim.Pulse(ui.baronRoll, 1.35, 0.22) end
+            end
             ui.yourRoll:SetTextColor(tonumber(yourRoll) == 1 and T.colors.red[1] or T.colors.parchment[1],
                 tonumber(yourRoll) == 1 and T.colors.red[2] or T.colors.parchment[2],
                 tonumber(yourRoll) == 1 and T.colors.red[3] or T.colors.parchment[3])

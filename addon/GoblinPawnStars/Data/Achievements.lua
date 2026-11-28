@@ -223,6 +223,39 @@ Data.Achievements = {
         points = 50,
         title = "the Free Goblin",
     },
+    {
+        key = "backroom_seat",
+        name = "Felt and Bone",
+        description = "Play a hand at the back-room deathroll.",
+        icon = "Interface\\Icons\\INV_Misc_Dice_02",
+        check = function(db)
+            return math.min(tonumber(db.backroom and db.backroom.hands) or 0, 1), 1
+        end,
+        points = 10,
+    },
+    {
+        key = "backroom_run",
+        name = "Three in a Row",
+        description = "Win three deathroll hands in a row.",
+        icon = "Interface\\Icons\\INV_Misc_Dice_04",
+        check = function(db)
+            return math.min(tonumber(db.backroom and db.backroom.run) or 0, 3), 3
+        end,
+        points = 25,
+        title = "the Lucky",
+    },
+    {
+        key = "backroom_baron",
+        name = "The Baron's Coin",
+        description = "Win a hand at Baron Vex's table.",
+        icon = "Interface\\Icons\\INV_Misc_Coin_06",
+        check = function(db)
+            local won = tonumber(db.backroom and db.backroom.wonRung) or 0
+            return won >= 4 and 1 or 0, 1
+        end,
+        points = 40,
+        title = "the Baron's Guest",
+    },
 }
 
 Data.AchievementByKey = {}

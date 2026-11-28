@@ -4216,6 +4216,54 @@ function D.Run()
         end)
     end)
 
+    test("the back room reaches the dashboard and the achievements", function()
+        withScratch(function(scratch)
+            scratch.credits = 20000
+            scratch.tier = 4
+            scratch.campaign.paid = 1
+        end, function(scratch)
+            -- Shut room: the goal is hidden rather than teasing something the
+            -- player cannot do yet.
+            scratch.campaign.paid = 1
+            local current = ns.Goals.Current()
+            expect(not (current and current.key == "backroom"), "a shut room took the next-up slot")
+            scratch.campaign.paid = 2
+            current = ns.Goals.Current()
+            -- It only owns the slot if nothing earlier in the list is outstanding,
+            -- so assert the list instead of the slot itself.
+            local listed = false
+            for _, step in ipairs(ns.Goals.List) do
+                if step.key == "backroom" then listed = true end
+            end
+            expect(listed, "the back room never made it into the goal list")
+            for _, step in ipairs(ns.Goals.List) do
+                if step.key == "backroom" then
+                    expect(not step.check(scratch), "the open room did not ask to be played")
+                end
+            end
+
+            expect(ns.Backroom.Open(4), "the Baron's table refused a funded shop")
+            local real = math.random
+            local draws = { 39, 1 }
+            local index = 0
+            math.random = function() index = index + 1; return draws[index] or 1 end
+            local fine = pcall(ns.Backroom.Roll)
+            math.random = real
+            expect(fine, "the hand did not settle")
+            expectEqual(ns.DB.Get().backroom.wonRung, 4, "a win was not credited to the table")
+
+            local unlocked = ns.Achievements.Check()
+            expect(#unlocked >= 2, "the back room unlocked no achievements")
+            expect(scratch.achievements.backroom_seat, "playing a hand unlocked nothing")
+            expect(scratch.achievements.backroom_baron, "beating the Baron unlocked nothing")
+            for _, step in ipairs(ns.Goals.List) do
+                if step.key == "backroom" then
+                    expect(step.check(scratch), "the played room stayed on the to-do list")
+                end
+            end
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

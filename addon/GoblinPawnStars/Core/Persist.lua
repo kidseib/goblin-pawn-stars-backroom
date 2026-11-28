@@ -162,6 +162,7 @@ local function defaults()
             pending = 0,
             ride = 0,
             open = 100,
+            wonRung = 0,
         },
         settings = {
             sound = true,
@@ -493,6 +494,7 @@ local function normalize(db)
     backroom.pending = U.clamp(math.floor(tonumber(backroom.pending) or 0), 0, 100000)
     backroom.ride = U.clamp(math.floor(tonumber(backroom.ride) or 0), 0, 99)
     backroom.open = U.clamp(math.floor(tonumber(backroom.open) or 0), 0, 100000)
+    backroom.wonRung = U.clamp(math.floor(tonumber(backroom.wonRung) or 0), 0, 8)
     -- A hand and a waiting pot cannot both be on the felt: the hand owns a
     -- stake, so it wins the argument and the pending figure is dropped rather
     -- than credited. Dropping is deliberate; crediting here would turn a

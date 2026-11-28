@@ -145,6 +145,20 @@ G.List = {
         end,
     },
     {
+        key = "backroom",
+        label = "Sit in at the back room",
+        hint = "The curtain behind the museum opens once two cartel notes are paid. "
+            .. "Pick a table, throw the die and take the pot - or ride it.",
+        tab = "backroom",
+        -- Hidden until the room is actually open: a goal you cannot reach yet is
+        -- noise, not guidance.
+        check = function(db)
+            local backroom = db.backroom or {}
+            if (tonumber(backroom.hands) or 0) > 0 then return true end
+            return (tonumber(db.campaign and db.campaign.paid) or 0) < 2
+        end,
+    },
+    {
         key = "marta1",
         label = "Serve Marta Copperpin",
         hint = "Marta visits after a few sales once the first note is paid. Invite her from the Deed tab if you are impatient.",

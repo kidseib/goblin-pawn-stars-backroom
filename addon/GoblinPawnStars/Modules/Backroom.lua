@@ -201,6 +201,9 @@ local function settle(s, won)
         s.wins = (tonumber(s.wins) or 0) + 1
         s.run = (tonumber(s.run) or 0) + 1
         s.best = math.max(tonumber(s.best) or 0, odds.payout - odds.stake)
+        -- How far up the room this shop has actually won. Read by the
+        -- achievements, never by the economy.
+        s.wonRung = math.max(tonumber(s.wonRung) or 0, tonumber(s.rung) or 0)
         local rung = rungAt(s.rung)
         local rep = tonumber(rung and rung.rep) or tonumber(data().repWin) or 1
         db().reputation = math.min(1000, (tonumber(db().reputation) or 0) + rep)

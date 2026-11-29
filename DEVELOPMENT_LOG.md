@@ -1360,3 +1360,53 @@ are mock-only. `TESTING.md` step 23 covers the notice, the dismissal and the dea
 - `main` untouched at `8934b7f5e7d13f8ec76c5b715dd1eea547e8d4a9`.
 - **Caveat, unchanged:** no WoW client has rendered any of this. `TESTING.md` steps 1–23 stay the gate;
   step 23 is the first that plays a hand from the felt rather than the slash command.
+
+## Iteration 40 — the room clears its throat
+
+**Why.** Iteration 38 gave a rank change words; it still sounded like any other hand, so the moment
+the room learns your name was the one moment nothing distinguished it.
+
+**Changed.**
+- `Modules/Sound.lua`: a `rank` cue (`UI_WARSONG_ALERT` → `ACHIEVEMENT_MENU_OPEN` → `IG_MAINMENU_OPEN`),
+  built on the same guarded SOUNDKIT table as every other cue.
+- `UI/Tabs/Backroom.lua`: the settling hand plays `rank` **instead of** coin/loss when that hand
+  crossed a rank, so the moment is one sound rather than two; ordinary hands are untouched.
+- Tests: `the rank cue is real and stays quiet when sound is off` (resolves a real kit id, plays once,
+  silent when `settings.sound = false`, invented cues never play). The smoke attempt now also asserts
+  the crossing hand's cue list ends in `rank` and never stacks `coin`/`loss`.
+
+**Results.** `npm run check` exit 0 (76 files, 27,039 lines); `npm test` **145 passed, 0 failed**; UI
+smoke green; slowest tab refresh 1.92 ms; `bench: PASS - 13.3 us/call, 0.80 ms per 60 rows`.
+
+**Not verified.** No client: whether `UI_WARSONG_ALERT` reads as a reward at a card table, or is too
+loud for a repeated event, is untested by ear. `TESTING.md` step 23 now covers the cue and the mute.
+
+## Release 2.7.0 — the room clears its throat (prerelease, verified)
+
+- Version 2.7.0 in `package.json`, `GoblinPawnStars.toc` and `ns.VERSION`; CHANGELOG, PROGRESS,
+  TESTING and README/HANDOFF counts updated.
+- Commit `b6b3ceba` on `dev/2.1-back-room` (tree `f8c59b36`), landed as `682fea83` after the publishing
+  job applied the bundle; annotated tag `v2.7.0` (`a7eb068d`) points at `682fea83`.
+- Release `v2.7.0`: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.7.0
+  (id 462027222, `draft: false`, `prerelease: true`, created 2026-11-29T02:50:19Z) with
+  `GoblinPawnStars-2.7.0.zip` (3,471,423 B) and its `.sha256` attached.
+- Local ZIP sha256 `7fce76dbe03597910c09567d625867d68943a0cd152f0beb64daf5f97ee6314c`; the attached asset
+  is `b5d8c60d9434e2bfc5b5c721860e135373c1affeb922945882d992f79523a925` and its published `.sha256`
+  matches it. As with 2.6.0 the byte hash differs only by zip timestamps — extracted contents are
+  identical to the local build and the TOC inside reads `## Version: 2.7.0`.
+- Gate inside the job: `npm ci && npm run check && npm test && npm run package`, TOC grep, push, tag,
+  `gh release create --prerelease --verify-tag`. Workflow runs 46217594749/46217594865 succeeded;
+  `ci/rel270` and `ci/log270` deleted afterwards.
+- `main` untouched at `8934b7f5e7d13f8ec76c5b715dd1eea547e8d4a9`.
+- **Caveat, unchanged:** no WoW client has rendered or sounded any of this. `TESTING.md` steps 1–23
+  remain the gate.
+
+## Next steps, in priority order
+
+1. Walk `TESTING.md` 1–23 in a live client. 23 now covers the rank notice, its dismissal, the rung
+   readings, the rank cue and muting; it is the highest-value remaining work and needs a client.
+2. Rung-specific spoken lines (the room's tables saying different things when a regular sits, not only
+   tooltip readings) — needs step 1 first so the copy can be heard.
+3. The seven-day strip's week boundary marker.
+4. A "what changed" line in the welcome frame for returning players, driven by `ns.VERSION`.
+5. Standing gating a table's *greeting* rather than its access — only after 1 and 2.

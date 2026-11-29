@@ -17,6 +17,8 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   so one failing test can no longer cascade into twenty.
 
 ### Changed
+- Dashboard tiles define themselves: credits (with the explicit promise that shop credits never
+  touch gold or bags), sales and best sale.
 - History rows explain the full entry (category, date, detail, signed amount) and the lifetime
   summary defines earned/spent/expenses; achievement rows state their goal, progress, percentage
   and what unlocking gives.

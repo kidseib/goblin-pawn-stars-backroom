@@ -661,3 +661,24 @@ UI. Out of scope for a tooltip pass; noted for the backlog.
 
 **Next.** Dashboard stat tiles (credits, sales, best sale) are the last numbers with no
 definition; then a first-run/empty-state sweep and a performance pass over every tab.
+
+## Iteration 19 — the four numbers on the dashboard define themselves
+
+**Why.** The tiles are the first thing a player reads and the least explained: "GOBLIN CREDITS"
+with a per-minute note, "SALES" with a rate, "BEST SALE" with a multiplier nobody has defined.
+The credits tile also never says the single most important safety fact in the addon — that these
+credits are not the player's gold.
+
+**Changed.**
+- `UI/Tabs/Dashboard.lua`: tooltips on credits (balance, lifetime earned/spent/expenses, and the
+  explicit "never touches your gold, bags or bank" line), sales (total sales, customers served,
+  what the per-minute note measures), and best sale (the amount and its multiple over book value).
+  The reputation tile keeps its bespoke milestone tooltip.
+
+**Results.** `npm run check` OK (76 files); `npm test` 128 passed, 0 failed, UI smoke green.
+
+**Known issues.** The reputation tile still builds its tooltip by hand rather than through
+`W.Tip`; it works and states more than the shared builder could, so it stays.
+
+**Next.** Empty states that tell the truth: the queue says a customer will wander in even when
+the shelves are empty and nothing can spawn.

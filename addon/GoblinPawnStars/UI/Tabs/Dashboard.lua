@@ -73,6 +73,48 @@ ns.UI.Tabs.dashboard = {
         end
         ui.tiles = tiles
 
+        -- The tiles are the first numbers a player sees and the ones they will
+        -- quote back at the addon when something feels wrong. Each one defines
+        -- itself, and the credits tile says the thing a nervous player needs to
+        -- hear first: this is not their gold.
+        W.Tip(tiles[1].frame, function()
+            local db = ns.DB.Get()
+            return {
+                { "Goblin credits", 0.94, 0.78, 0.33 },
+                { string.format("You hold %s credits.", U.comma(math.floor(db.credits or 0))),
+                    0.91, 0.85, 0.69 },
+                { string.format("Lifetime %s earned, %s spent on stock, %s lost to expenses.",
+                    U.comma(db.stats.earned or 0), U.comma(db.stats.spent or 0),
+                    U.comma(db.stats.expenses or 0)), 0.85, 0.82, 0.7 },
+                { "Shop credits are the addon's own currency. They never touch your gold, your bags or your bank.",
+                    0.62, 0.58, 0.47 },
+            }
+        end)
+
+        W.Tip(tiles[3].frame, function()
+            local db = ns.DB.Get()
+            return {
+                { "Sales", 0.94, 0.78, 0.33 },
+                { string.format("%s sales completed, %s customers served.",
+                    U.comma(db.stats.sales or 0), U.comma(db.stats.customersServed or 0)),
+                    0.91, 0.85, 0.69 },
+                { "The note underneath counts customers per minute of playtime, not per minute at the keyboard.",
+                    0.62, 0.58, 0.47 },
+            }
+        end)
+
+        W.Tip(tiles[4].frame, function()
+            local db = ns.DB.Get()
+            local multiple = tonumber(db.stats.bestMultiple) or 1
+            return {
+                { "Best sale", 0.94, 0.78, 0.33 },
+                { string.format("The single biggest sale you have made: %s credits.",
+                    U.comma(db.stats.bestSale or 0)), 0.91, 0.85, 0.69 },
+                { string.format("That was %.2f times the piece's book value.", multiple),
+                    0.85, 0.82, 0.7 },
+            }
+        end)
+
         -- Reputation is a progression system, not a scoreboard: hovering the tile
         -- lists exactly what each milestone unlocks and which one is next.
         if tiles[2].frame and GameTooltip then

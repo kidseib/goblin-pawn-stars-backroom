@@ -1560,6 +1560,8 @@ function __smoke()
             assert(__NS.Backroom.Sitting(),
                 "the first press did not sit down; said: " .. table.concat(heard, " | "))
             local realRandom = math.random
+            local cues, realCue = {}, __NS.Sound.Play
+            __NS.Sound.Play = function(cue) cues[#cues + 1] = tostring(cue); return true end
             math.random = function() return 30 end
             local threw = pcall(function()
                 local position, draws = 0, { 30, 1 }
@@ -1567,12 +1569,20 @@ function __smoke()
                 api.rollButton:GetScript("OnClick")(api.rollButton)
             end)
             math.random = realRandom
+            __NS.Sound.Play = realCue
             __NS.UI.Toast = realToast
             assert(threw, "the hand at the table errored")
             local refreshed, whyNot = pcall(api.Refresh)
             local text = tostring(api.result:GetText())
             local record = __NS.Backroom.Record()
             assert(refreshed, "the back room refresh threw: " .. tostring(whyNot))
+            local lastCue = cues[#cues]
+            assert(lastCue == "rank",
+                "a rank change did not get its own cue: " .. table.concat(cues, ","))
+            for _, cue in ipairs(cues) do
+                assert(cue ~= "coin" and cue ~= "loss",
+                    "the crossing hand stacked a second cue: " .. table.concat(cues, ","))
+            end
             assert(text:find("has you down as a face at the table", 1, true),
                 string.format("the rank change said nothing on the felt: %s (hands %d, sitting %s, heard %s)",
                     text, record.hands, tostring(__NS.Backroom.Sitting()), table.concat(heard, " | ")))

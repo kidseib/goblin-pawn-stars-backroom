@@ -3980,6 +3980,32 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 40: a rank change gets its own cue, and it obeys the sound setting.
+    test("the rank cue is real and stays quiet when sound is off", function()
+        local realKit, realPlay = SOUNDKIT, PlaySound
+        local heard = {}
+        SOUNDKIT = { UI_WARSONG_ALERT = 8959 }
+        PlaySound = function(id) heard[#heard + 1] = id end
+        local ok, err = pcall(function()
+            withScratch(nil, function(scratch)
+                scratch.settings = scratch.settings or {}
+                scratch.settings.sound = nil
+                expectEqual(ns.Sound.Play("rank"), true, "the rank cue does not exist")
+                expectEqual(#heard, 1, "the rank cue played nothing")
+                expectEqual(heard[1], 8959, "the rank cue played the wrong sound")
+
+                scratch.settings.sound = false
+                expectEqual(ns.Sound.Play("rank"), false, "the rank cue ignored a muted setting")
+                expectEqual(#heard, 1, "a muted setting still played the rank cue")
+
+                scratch.settings.sound = nil
+                expectEqual(ns.Sound.Play("not-a-cue"), false, "an invented cue played")
+            end)
+        end)
+        SOUNDKIT, PlaySound = realKit, realPlay
+        if not ok then error(err, 0) end
+    end)
+
     -- Iteration 33: the seven-day strip must be the day view's own first page, not
     -- a second calculation that can drift from it.
     test("the seven-day strip is the first page of days", function()

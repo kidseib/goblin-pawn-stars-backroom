@@ -367,7 +367,9 @@ the run must still pass under 200 us per text update.
 Open the Back Room with four hands on record and press until a fifth hand settles (a win or a loss
 both count). The felt's message must gain one gold line: "The room has you down as a face at the
 table now." Do anything else at the table — sit down, take a pot, walk — and the line must go. Settle
-three more hands at the same rank and it must not come back.
+three more hands at the same rank and it must not come back. The crossing hand must sound different
+from a normal hand — the war-song alert rather than the coin or loss cue — and muting sound in
+Settings must silence it too.
 
 Hover each stake button: the tooltip must end with what that table makes of you ("Sable takes your
 stake, but not your name", "Baron Vex has never heard of your shop"), and those lines must change as

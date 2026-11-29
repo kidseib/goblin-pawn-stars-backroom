@@ -246,7 +246,9 @@ ns.UI.Tabs.backroom = {
                         ns.UI.Toast(line ~= "" and line
                             or (round.won and "The pot is yours." or "The die found the one."))
                     end
-                    if ns.Sound then ns.Sound.Play(round.won and "coin" or "loss") end
+                    if ns.Sound then
+                        ns.Sound.Play(round.rankUp and "rank" or (round.won and "coin" or "loss"))
+                    end
                 end
                 if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
                 return

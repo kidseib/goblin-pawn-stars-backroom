@@ -24,6 +24,9 @@ local CUES = {
     dice = { "UI_GAMBLING_DICE_ROLL", "IG_MAINMENU_OPTION_CHECKBOX_ON", "COIN_PICKUP" },
     loss = { "IG_MAINMENU_CLOSE", "LOOT_WINDOW_CLOSE" },
     walk = { "IG_MAINMENU_OPTION_CHECKBOX_ON", "IG_CHARACTER_INFO_OPEN" },
+    -- A rank change is the room learning your name: it replaces the hand's own
+    -- coin/loss cue rather than stacking on top of it.
+    rank = { "UI_WARSONG_ALERT", "ACHIEVEMENT_MENU_OPEN", "IG_MAINMENU_OPEN" },
 }
 
 function S.Enabled()

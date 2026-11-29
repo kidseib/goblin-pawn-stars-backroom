@@ -6,6 +6,25 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.7.0] — 2026-11-29
+
+### Added
+- **The room has a sound for learning your name.** Crossing a standing rank now gets its own cue
+  (`rank`: the war-song alert, falling back to the achievement and menu opens) instead of the hand's
+  coin or loss sound. It is not stacked on top of the outcome cue — the moment replaces it — and it
+  goes through the same `ns.Sound` path, so the sound setting and the client's missing-kit fallbacks
+  apply unchanged. No new setting, no new frame.
+
+### Verified
+- `npm run check` exit 0 (76 files, 27,039 lines); `npm test` **145 passed, 0 failed**; UI smoke green,
+  including the rank-change attempt now asserting the crossing hand's cue list ends in `rank` and
+  contains no `coin`/`loss`; slowest tab refresh 1.92 ms; `bench: PASS - 13.3 us/call, 0.80 ms per
+  60 rows`.
+- New headless test `the rank cue is real and stays quiet when sound is off`: the cue resolves to a
+  real SOUNDKIT id, plays once, is silent when `settings.sound = false`, and an invented cue never
+  plays.
+
+
 ## [2.6.0] — 2026-11-29
 
 ### Added

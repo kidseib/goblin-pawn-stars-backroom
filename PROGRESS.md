@@ -1339,3 +1339,14 @@ in `ui.lastLine` and the widget stays a widget.
 144 headless tests, `npm run check` exit 0 (76 files, 27,008 lines), UI smoke green including the new
 rank-change attempt, slowest tab refresh 2.37 ms, `bench: PASS - 15.4 us/call, 0.93 ms per 60 rows`.
 Nothing rendered: `TESTING.md` steps 1–23 remain the gate.
+
+## Unreleased — the room clears its throat
+
+A rank change had the right words and no sound. 2.7.0 gives it one: a `rank` cue built from the same
+guarded SOUNDKIT table as the rest, chosen instead of the hand's coin or loss cue rather than layered
+on top, so the moment is one sound and not two. Muting sound silences it like everything else, and a
+client without the kit falls back to the achievement and menu opens, then to silence.
+
+145 headless tests, `npm run check` exit 0 (76 files, 27,039 lines), UI smoke green with the cue list
+asserted inside the rank-change attempt, slowest tab refresh 1.92 ms, `bench: PASS - 13.3 us/call,
+0.80 ms per 60 rows`. Nothing rendered: `TESTING.md` steps 1–23 remain the gate.

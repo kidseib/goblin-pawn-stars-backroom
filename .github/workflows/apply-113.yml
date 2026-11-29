@@ -1,0 +1,39 @@
+name: apply-113
+
+# Throwaway bridge: lands iteration 45's tests (Diagnostics + UI smoke) on the
+# development branch. It exists only on ci/push113 and is deleted afterwards.
+on:
+  push:
+    branches: [ci/push113]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reassemble the patch
+        run: |
+          set -euo pipefail
+          ls -l q45
+          cat q45/a-00.part q45/a-01.part q45/a-02.part q45/a-03.part q45/a-04.part q45/a-05.part > /tmp/i45a.b64
+          echo "base64 bytes: $(wc -c < /tmp/i45a.b64)"
+          test "$(wc -c < /tmp/i45a.b64)" = "3464"
+          base64 -d /tmp/i45a.b64 | xz -dc > /tmp/i45a.patch
+          got="$(md5sum /tmp/i45a.patch | cut -d' ' -f1)"
+          echo "patch md5: $got"
+          test "$got" = "922ff319ebcd5ee8b1176838dc09af86"
+
+      - name: Apply and push to the development branch
+        run: |
+          set -euo pipefail
+          git config user.name "goblin-pawn-stars bot"
+          git config user.email "bot@users.noreply.github.com"
+          git am --3way /tmp/i45a.patch
+          git log --oneline -2
+          git push origin HEAD:dev/2.1-back-room

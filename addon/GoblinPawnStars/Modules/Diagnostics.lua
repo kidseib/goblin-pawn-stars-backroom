@@ -2663,6 +2663,87 @@ function D.Run()
         end
     end)
 
+    -- Iteration 31: the sharp is a person at the counter, not a pool of ten
+    -- lines. What they say now follows the last hand at the table, the kind of
+    -- thing they were handed, and how far their bid is from the market.
+    test("the card sharp reacts to the hand the shop played and what it holds", function()
+        withScratch(nil, function(scratch)
+            scratch.inventory = scratch.inventory or {}
+            local uid = "sharp-weapon"
+            scratch.inventory[uid] = {
+                name = "Notched Axe", category = "weapon", quality = 2, value = 100, count = 1,
+            }
+            local function sharp(offer)
+                return { personality = "cardsharp", name = "Sable", patience = 2, patienceMax = 3,
+                    offer = offer or 60, itemUid = uid, returning = 0 }
+            end
+            local function poolOf(personality, key, name)
+                local pool = personality.context and personality.context[name]
+                expect(type(pool) == "table", "the sharp has no " .. name .. " pool")
+                return pool
+            end
+            local def = ns.Data.PersonalityByKey.cardsharp
+
+            -- No hand on record: there is nothing to talk about, so the greeting
+            -- falls back to the thing on the counter.
+            scratch.backroom.log = {}
+            local name, count, ctx = ns.Data.Dialogue.Explain(sharp(), "greet")
+            expectEqual(name, "greetPrefer", "a sharp with no table history should greet the item")
+            expect(not ctx.roomHot and not ctx.roomCold, "the table invented a hand it never played")
+
+            -- A pot worth talking about, won by the shop.
+            scratch.backroom.log = { { won = true, stake = 250, pot = 500, rung = 3 } }
+            name, count, ctx = ns.Data.Dialogue.Explain(sharp(), "greet")
+            expectEqual(name, "greetRoomHot", "a won pot did not reach the sharp's greeting")
+            expect(ctx.roomHot and not ctx.roomCold, "the won pot was read as a loss")
+            local hot = poolOf(def, "greet", "greetRoomHot")
+            expect(count == #hot, "the hot greeting is not the pool it says it is")
+            local line = ns.Data.Dialogue.Line(sharp(), "greet")
+            local found = false
+            for _, candidate in ipairs(hot) do if candidate == line then found = true end end
+            expect(found, "the hot greeting came from somewhere else: " .. line)
+
+            -- The same table, lost. Different words, same person.
+            scratch.backroom.log = { { won = false, stake = 250, pot = 0, rung = 3 } }
+            name = ns.Data.Dialogue.Explain(sharp(), "greet")
+            expectEqual(name, "greetRoomCold", "a lost pot did not reach the sharp's greeting")
+            local cold = ns.Data.Dialogue.Line(sharp(), "greet")
+            expect(cold ~= line, "the sharp says the same thing after a win and a loss")
+
+            -- A penny hand is not a story: below the threshold the sharp stays
+            -- on the item instead of pretending the table shook.
+            scratch.backroom.log = { { won = true, stake = 50, pot = 100, rung = 1 } }
+            name = ns.Data.Dialogue.Explain(sharp(), "greet")
+            expectEqual(name, "greetPrefer", "a penny hand was treated as a big pot")
+
+            -- Their own bid: rich and cheap are different arguments.
+            name = ns.Data.Dialogue.Explain(sharp(150), "offer")
+            expectEqual(name, "offerRich", "a generous bid did not reach the sharp")
+            name = ns.Data.Dialogue.Explain(sharp(30), "offer")
+            expectEqual(name, "offerCheap", "a lowball bid did not reach the sharp")
+
+            -- A counter past the hidden ceiling is its own answer.
+            local over = poolOf(def, "refuse", "refuseOver")
+            local drawn = ns.Data.Dialogue.Line(sharp(), "refuse", { counter = "400" }, { over = true })
+            local matched = false
+            for _, candidate in ipairs(over) do
+                local filled = tostring(candidate):gsub("{counter}", "400")
+                if filled == drawn then matched = true end
+            end
+            expect(matched, "an over-ceiling counter got a generic refusal: " .. drawn)
+
+            -- The table talks to the sharp, not to everybody: no other archetype
+            -- grew a back-room voice it cannot plausibly have.
+            local cheap = ns.Data.PersonalityByKey.cheap
+            scratch.backroom.log = { { won = true, stake = 250, pot = 500, rung = 3 } }
+            local other = ns.Data.Dialogue.Explain({ personality = "cheap", patience = 2,
+                patienceMax = 3, offer = 60, itemUid = uid, returning = 0 }, "greet")
+            expect(other ~= "greetRoomHot", "the room's pot leaked into a non-gambler's greeting")
+            expect(cheap and not (cheap.context and cheap.context.greetRoomHot),
+                "another archetype gained the sharp's table voice")
+        end)
+    end)
+
     test("dialogue does not repeat the last line and stays bounded", function()
         withScratch(nil, function(scratch)
             scratch.tier = 2

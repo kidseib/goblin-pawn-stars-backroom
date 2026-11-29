@@ -32,7 +32,9 @@ local SLOTS_PER_SCOPE = 16
     patient customer's ordinary refusal.
 --------------------------------------------------------------------------- ]]
 D.Variants = {
-    greet = { "order", "orderAsk", "patron", "return", "prefer", "fine" },
+    -- roomHot/roomCold sit above return/prefer: a card sharp who watched the
+    -- last pot says so before anything else the shop could guess about them.
+    greet = { "order", "orderAsk", "patron", "roomHot", "roomCold", "return", "prefer", "fine" },
     offer = { "rich", "cheap" },
     accept = { "order", "counter", "rich" },
     refuse = { "insult", "over", "furious" },
@@ -73,6 +75,8 @@ function D.Context(customer, personality, item, flags)
         orderAsk = false,
         patron = false,
         furious = false,
+        roomHot = false,
+        roomCold = false,
         mood = "calm",
         band = "fair",
         quality = 1,
@@ -111,6 +115,22 @@ function D.Context(customer, personality, item, flags)
         ctx.quality = tonumber(item.quality) or 1
         ctx.fine = ctx.quality >= 3
         ctx.value = tonumber(ns.Market.Value(item)) or 0
+    end
+
+    -- The table already keeps its last five hands, newest last. Reading the
+    -- newest one lets a customer talk about the pot the way it actually went
+    -- instead of a mood invented for them. Nothing here is written back.
+    local room = ns.DB.Get().backroom
+    local handLog = room and room.log
+    local lastHand = type(handLog) == "table" and handLog[#handLog] or nil
+    ctx.roomHot = false
+    ctx.roomCold = false
+    if type(lastHand) == "table" then
+        local stake = tonumber(lastHand.stake) or 0
+        if stake >= 100 then
+            ctx.roomHot = lastHand.won == true
+            ctx.roomCold = lastHand.won ~= true
+        end
     end
 
     local price = tonumber(flags.price) or tonumber(customer.offer) or 0

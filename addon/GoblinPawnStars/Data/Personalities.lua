@@ -381,6 +381,35 @@ Data.Personalities = {
                 "I'll take my chances in the back room instead.",
             },
         },
+        -- What the sharp says depends on what they can see: the newest hand in
+        -- the back room's log, the kind of thing on the counter, and how far the
+        -- bid is from the market. Data/Dialogue.lua turns these into pools.
+        context = {
+            greetRoomHot = {
+                "House took a fat pot last night. I'm buying before your luck turns.",
+                "You're the one who walked out of the back room heavy. Charge me like it.",
+            },
+            greetRoomCold = {
+                "Saw you lose the last throw. Cash only — I don't trust credit in a cold shop.",
+                "Rough night at that table. So I'm buying tonight, not lending.",
+            },
+            greetPrefer = {
+                "A {category}. Now that's worth carrying to a game.",
+                "Let me see the {category}. I like my steel already paid for.",
+            },
+            offerRich = {
+                "Generous. Careful, or I'll think you want me out of the back room.",
+                "That's a winner's price. I'll take it before you count the pot again.",
+            },
+            offerCheap = {
+                "Low. I've bet worse, but I've never been proud of it.",
+                "{offer}? That's a losing hand. Try a number the table would respect.",
+            },
+            refuseOver = {
+                "{counter}? That's a rung too high even for a gambler.",
+                "No. I know a bad price when I'm looking at one.",
+            },
+        },
     },
 }
 

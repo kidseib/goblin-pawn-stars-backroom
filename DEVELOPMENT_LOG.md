@@ -1532,6 +1532,19 @@ that was already the right type is never rewritten.
 **Not verified.** No client. The repair has never met a real corrupted save, only the fixtures above;
 `TESTING.md` remains the gate.
 
-**Release.** v2.9.0, published by `release-dev.yml` on the push that carried this commit. The workflow
-validates, packages, checks the ZIP's root and TOC, tags a version that did not exist and uploads the
-archive with its checksum; the run URL and the downloaded hash are in the release section below.
+**Release — verified, not assumed.** https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.9.0
+(`draft: false`, `prerelease: true`, published 2026-11-29T03:26:39Z) by `release-dev` run **46220338926**,
+conclusion success.
+- Annotated tag `v2.9.0` (`738c29c`) resolves to commit `f3920307`, which is the head of
+  `dev/2.1-back-room`; `main` is still `8934b7f` and untouched.
+- Assets: `GoblinPawnStars-2.9.0.zip` (3,477,539 bytes) and its `.sha256`. The downloaded archive hashes
+  to `ec5a243a702907f6333de5f60af441fac5d96a290ac16ea0bc6cf680aaafbb6e`, which is what the published
+  checksum file says, and the archive contains one `GoblinPawnStars/` root, a TOC reading
+  `## Version: 2.9.0`, the `repairScalars` pass and the new test. The local build hashes differently
+  (`465d813a…`) because zip stores per-file timestamps; contents are what was compared.
+
+**Pipeline note.** This push went through the `ci/push290` bridge, and a bridge push is made with a
+workflow `GITHUB_TOKEN`, which never starts another workflow — so the release run was dispatched by hand
+on the branch head. The `push` trigger itself is already proven (it published v2.8.0 from commit
+`259e518f` at 03:19:53Z without any dispatch). Either path produces the same release; the dispatch is
+only needed when the commit lands through a token push.

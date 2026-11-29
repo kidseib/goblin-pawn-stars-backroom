@@ -4,6 +4,10 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [2.3.0] - 2026-11-29
+
 ### Added
 - The ledger reads **by day**. A `By day` toggle swaps the same rows from the newest 250 entries
   to the folded day totals: date, how many entries aged out, the day's signed credits and a

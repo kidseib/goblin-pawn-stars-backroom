@@ -1068,3 +1068,22 @@ in a non-English client. `TESTING.md` step 20 covers both.
    `backroom` kind would tie the ledger's newest row to the table it came from.
 5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop; the
    mock's `SetText` cost is the next thing to measure if the suite gets slow.
+
+## Release 2.3.0 - the history the player can browse
+
+Iterations 30-32 shipped as the 2.3.0 prerelease. The version moved in package.json,
+the TOC and ns.VERSION; the changelog section was cut from Unreleased; release.yml
+built GoblinPawnStars-2.3.0.zip plus its SHA-256 from the tagged commit.
+
+- Iteration 30: a paged By day view over folded history (H.DayPage/H.DayTotal).
+- Iteration 31: the card sharp reacts to the newest back-room hand and to its own bid.
+- Iteration 32: back-room hands are counted in folded days and get a ledger filter.
+
+Tests on the tagged tree: npm run check exit 0; npm test 137 passed, 0 failed.
+
+Release: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.3.0
+
+Known issues: no client has rendered steps 1-20 of TESTING.md. An earlier attempt at
+automating this release (.github/workflows/release-i30.yml, run 46213723205) was rejected
+by GitHub as an invalid workflow file and produced no jobs; the release went through the
+repository's existing release.yml tag pipeline instead.

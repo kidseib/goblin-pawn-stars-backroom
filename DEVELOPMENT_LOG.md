@@ -957,3 +957,114 @@ is the right frequency in real play are mock-verified only. `TESTING.md` step 19
 4. The card sharp should react to an actual back-room hand (a `backroom` flag on the save read
    by his greeting pools) — the integration is currently pure dialogue.
 5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop.
+
+## Iteration 30 — the history a long-lived save actually has
+
+**Why.** Iteration 27 made retention honest, but the only place its totals appeared was a
+three-line tooltip. A player with 4,000 sales had half their ledger described at them and no way
+to browse it. The data was already in the save; it needed a surface.
+
+**Changed.**
+- `Modules/History.lua`: `H.DayPage(kind, limit, offset)` returns day rows newest first, narrowed
+  to one kind (or `all`), paged by day; each row carries `count` (the filtered number),
+  `totalCount` (the whole day) and the per-kind counts. `H.DayTotal(kind)` counts matching days
+  without building rows, so the footer can page without work. `H.Days(limit)` is now a wrapper, so
+  the tooltip keeps its three-line view.
+- `UI/Tabs/History.lua`: a `By day` / `By entry` toggle. In day mode the same 60 rows show the
+  date in the time column, "N entries aged out of the list" (or "N of M entries aged out" when a
+  filter is narrowing), a per-kind breakdown in the detail line and the day's signed net in the
+  amount column, through one shared `showAmount` so entries and days agree about green and red.
+  The filter buttons narrow days too; the footer says "of N days" or "No days"; the empty states
+  are separate copy for "nothing has aged out yet" and "no folded day held a <kind>".
+  The row tooltip switches on `row.dayRow` and says the credits are the whole day's net and that
+  entries still inside the newest 250 are counted in the entry view.
+- `Modules/Diagnostics.lua`: `the day view pages folded history without double-counting` — 900
+  sales over three days, then asserts the entry list is at its 250 cap, three day rows exist, the
+  sale filter and the empty expense filter behave, page two holds only the oldest day, the summed
+  day counts equal the entries folded (650) and the summed credits equal 650 × 4, and that reading
+  the day view moved neither the entry list nor lifetime earnings/spending.
+- `tools/smoke_ui.lua`: `the ledger reads by day as well as by entry` — seeds 360 sales across
+  three days, toggles, asserts the label says days, the row shows a date, "aged out", a "sales"
+  breakdown and a leading `+`, asserts the filtered-empty message and "No days", toggles back, and
+  compares the day refresh against the entry refresh (the mock's font metrics dominate `SetText`,
+  so an absolute budget would measure the harness).
+
+**Results.** `npm run check` exit 0 (76 files, 26,175 lines); `npm test` 135 passed, 0 failed;
+smoke green; slowest tab refresh 2.32 ms. Commit `14d81f0`.
+
+**Not verified.** No client: the second header row's spacing, the day row's 64 px date column and
+the toggle at 120% scale are mock-verified only. `TESTING.md` step 20 was written for this.
+
+**Found while testing.** The mock's `SetText` costs ~5 ms per call, so a 60-row refresh measures
+~500 ms there while the perf harness reports ~2 ms — the first version of the timing assertion was
+measuring the harness, not the addon, and was replaced with the relative comparison.
+
+## Iteration 31 — the card sharp becomes a person
+
+**Why.** Iteration 29 gave the shop floor a back-room voice, but it was ten fixed lines. A
+customer who reacts to nothing reads as a placeholder no matter how good the copy is.
+
+**Changed.**
+- `Data/Dialogue.lua`: `D.Context` now reads the newest hand from `db.backroom.log` (the table
+  already keeps five) and sets `roomHot` / `roomCold` for a stake of 100 or more, won or lost;
+  below that a penny hand is deliberately not a story. Greeting variants gained `roomHot` and
+  `roomCold` ahead of `return`/`prefer`, so the sharp speaks about the pot before anything the shop
+  could guess. Nothing new is stored and nothing is drawn from `math.random`.
+- `Data/Personalities.lua`: `cardsharp.context` pools — `greetRoomHot`, `greetRoomCold`,
+  `greetPrefer` (the item's category), `offerRich` / `offerCheap` (the bid against market value)
+  and `refuseOver` (a counter past the customer's ceiling).
+- `Modules/Diagnostics.lua`: `the card sharp reacts to the hand the shop played and what it holds`
+  — asserts the pool name and the exact line for a won pot, a different line for a lost one, the
+  threshold (a 50 gc hand falls back to the item), rich/cheap offers, an over-ceiling refusal
+  matched against its pool with `{counter}` filled, and that a non-gambler with the same save gets
+  no back-room voice.
+
+**Results.** `npm run check` exit 0 (76 files, 26,305 lines); `npm test` 136 passed, 0 failed;
+slowest tab refresh 2.35 ms. Commit `94de842`.
+
+**Not verified.** Whether the sharp's table lines land at real frequency (weight 8 of ~148 at tier
+two) and how the 100-credit threshold feels over a session. Both are play-test questions.
+
+## Iteration 32 — the ledger can see the back room it shares a save with
+
+**Why.** Inspecting what the new day breakdown would show for a gambler found a merger bug: the
+table writes hands of 200 credits or more into the shop ledger as `kind = "backroom"`, but the
+roll-up's counted kinds were sale/purchase/expense/market/achievement, so a folded day recorded the
+hand in `count` and `net` while claiming no hands happened — and the ledger offered no filter for
+them either. Two surfaces told different stories about the same day.
+
+**Changed.**
+- `Modules/History.lua`: `backroom` added to `COUNTED` and `ROLLUP_FIELDS`; `DayPage` rows carry
+  `backroom`.
+- `Core/Persist.lua`: the roll-up sanitizer keeps `backroom` (clamped, numbers only); a bucket
+  written before the field existed normalizes to zero rather than being rejected.
+- `UI/Tabs/History.lua`: an eighth caption — a **Back room** filter with its own empty state ("A
+  hand worth 200 credits or more is written here") — and a two-row header: seven filters on the
+  first line, the view toggle and the lifetime line on the second, so no caption clips. `ui.filters`
+  is exposed so a smoke attempt can reach a caption by key.
+- `Modules/Diagnostics.lua`: `back-room hands survive folding and can be filtered` — 300 hands and
+  200 sales, then asserts the filter finds the 50 hands still in the list, the folded day keeps
+  `backroom = 250` and `net = -500` with no invented sales, the day view reports the same day and
+  count, a market filter stays empty, an imported bucket keeps a string count as 2, junk is
+  dropped, a legacy bucket normalizes to zero, and lifetime counters do not move.
+- `tools/smoke_ui.lua`: the day attempt now asserts the back-room caption exists and that its
+  empty state reads correctly on a save that has never played a hand.
+
+**Results.** `npm run check` exit 0 (76 files, 26,383 lines); `npm test` 137 passed, 0 failed;
+smoke green; slowest tab refresh 2.06 ms. Commit `90e49ab`.
+
+**Not verified.** The two-row header at 120% scale and whether "Back room" at 96 px is comfortable
+in a non-English client. `TESTING.md` step 20 covers both.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–20 in a live client — step 19 (retention copy), 20 (day view, back-room
+   filter) are the new gates and none of this pass has been rendered.
+2. Retention tuning after real play: `MAX_ENTRIES = 250` / `MAX_DAYS = 90` in
+   `Modules/History.lua` are asserted only through `H.Limits()`; a daily player may outgrow 90
+   days of totals.
+3. A seven-day strip above the ledger list (or on the dashboard) drawn from `H.DayPage` — the day
+   view now makes that cheap, and it is the one piece of the roll-up still only visible on demand.
+4. `Ledger` kind colours: back-room entries use the generic note icon; a dice icon for the
+   `backroom` kind would tie the ledger's newest row to the table it came from.
+5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop; the
+   mock's `SetText` cost is the next thing to measure if the suite gets slow.

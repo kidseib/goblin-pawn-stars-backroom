@@ -5,6 +5,27 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 ## [Unreleased]
 
 ### Added
+- The ledger reads **by day**. A `By day` toggle swaps the same rows from the newest 250 entries
+  to the folded day totals: date, how many entries aged out, the day's signed credits and a
+  per-kind breakdown, paged by day and narrowed by the existing filter buttons. Hovering a day
+  says the credits are the whole day's net and that entries still inside the list are counted in
+  the entry view, not there. Empty and filtered-empty states explain themselves.
+- A **Back room** filter in the ledger. The merged table's hands of 200 credits or more are
+  ledger entries, so they now have a filter, their own empty-state copy and a place in the
+  folded day breakdown (`backroom` count) instead of disappearing when a day ages out.
+- The card sharp reacts to state instead of reciting a pool: its greeting follows the newest hand
+  in the back room's log (a pot of 100 credits or more, won or lost), its bid pools split on the
+  offer being above or below market, and an over-ceiling counter gets its own refusal.
+
+### Changed
+- The History tab's header is two rows: seven filters on the first, the view toggle and the
+  lifetime line on the second, so no caption has to clip to make room.
+
+### Fixed
+- A folded day forgot every back-room hand it held, and an imported roll-up bucket without the
+  field refused to say so. Old buckets now normalize to zero and new ones keep the count.
+
+### Added
 - The ledger pages. Sixty rows fit a page; the footer counts what the current filter holds
   ("61-120 of 137") and Newer/Older walk the rest of the 250-entry history, with both buttons
   disabled at the ends instead of disappearing.

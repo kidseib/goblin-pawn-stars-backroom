@@ -1258,3 +1258,24 @@ and up, buys steel, pays like a winner, and talks about the pot.
 134 headless tests, `npm run check` exit 0 (76 files, 25,968 lines), UI smoke green including the
 pager attempt, slowest tab refresh 1.92 ms. No client has rendered any of it: `TESTING.md`
 steps 1–19 remain the gate.
+
+## Unreleased — the history the player can browse
+
+The retention model landed last pass but its totals were a tooltip. They are now a view: the
+History tab toggles between the newest 250 entries and the folded day totals, with the same
+filter row narrowing both, day paging that never overlaps, and copy for the empty and
+filtered-empty cases. `H.DayPage(kind, limit, offset)` and `H.DayTotal(kind)` do the work so a
+dialogless test can assert ordering, counts and credits.
+
+Looking at what the day breakdown would actually show found a merger bug: the table's hands were
+ledger entries of kind `backroom`, but the roll-up did not count that kind and the ledger offered
+no filter for it, so a long-lived gambler's days silently omitted every hand. The kind is now
+counted, sanitized (old buckets normalize to zero) and filterable.
+
+The tenth archetype became a person: its greeting comes from the newest hand in the back room's
+log, its bid lines split on the offer's distance from market, and a counter past its ceiling has
+its own refusal. Only the sharp owns those pools.
+
+137 headless tests, `npm run check` exit 0 (76 files, 26,383 lines), UI smoke green including the
+day view and the back-room filter, slowest tab refresh 2.06 ms. Nothing rendered: `TESTING.md`
+steps 1–20 remain the gate.

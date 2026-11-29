@@ -298,6 +298,21 @@ that nothing in the ledger reads as if it were complete when it is not.
 At 120% UI scale, hover the pager: the disabled arrow must be readable (dimmed, not blank), the
 page label must not touch either button, and clicking the lit arrow must move exactly one page.
 
+## 20. The ledger reads by day
+
+On the History tab press **By day** (second header row, left of the lifetime line). With a save
+that has folded entries you must see one row per day: the date, "N entries aged out of the list",
+a per-kind breakdown and the day's signed credits in the amount column. The footer must count days
+("1-12 of 12 days") and the pager must walk days without repeating one. Hover a day: the tooltip
+must say the credits are the whole day's net and that entries still inside the newest 250 are
+counted in the entry view. Press **By entry** and the same rows must come back as transactions.
+
+Now press **Back room**: with hands of 200 credits or more on record they must appear; without
+them the empty state must say a hand worth 200 credits or more is written there. Press **By day**
+with Back room still selected — the day rows must count hands ("3 of 9 entries aged out") and the
+breakdown must include back-room hands. Reload: the numbers must be identical, and the lifetime
+earned/spent/expenses figures must not have moved.
+
 ## What to send back
 
 - `/gps test` summary line.

@@ -756,3 +756,46 @@ cost, which the mock does not have.
 client frame. It will catch a loop that rescans the save per row, not a font cache miss.
 
 **Next.** 2.2.0: version, changelog, docs counts and the release audit.
+
+## Iteration 23 — 2.2.0, and the audit that goes with a version bump
+
+**Why.** Nine iterations changed what the shop says about itself; a version number is how a
+player, a beta tester and a future agent know which claims belong to this build. The bump also
+forced the usual audit: does anything still point at 2.1.1, do the documented counts match the
+suite, and what is honestly left.
+
+**Changed.**
+- Version 2.2.0 in the TOC, `ns.VERSION`, `package.json` and both `package-lock.json` entries.
+- `CHANGELOG.md`: a `[2.2.0]` section above the Unreleased work, describing the interface pass and
+  naming the two bugs found inside it (`W.Tip` never enabling the mouse; empty states promising
+  customers with bare shelves).
+- `README.md`, `TESTING.md`, `PROGRESS.md`, `HANDOFF.md`: badge and prose to 2.2.0, counts to
+  **129 tests / 76 files / 25,529 lines**, and two new in-game steps — 16 (a hover table for every
+  tooltip added since 2.1.1) and 17 (the bare-shelf empty states).
+
+**Quality audit for 2.2.0.**
+
+| Area | State |
+| --- | --- |
+| Lua 5.1 syntax, TOC completeness, credits | pass (`npm run check`, 76 files) |
+| Headless suite | 129 passed, 0 failed |
+| UI smoke | all tabs and overlays build and refresh; every tooltip-bearing row is mouse-enabled; slowest refresh 1.89 ms |
+| Economy | unchanged since the measured 2.1.0/2.1.1 work; this pass touched no economy code |
+| Save compatibility | no schema change; tooltips read the save and write nothing |
+| Performance | no new timers, no per-frame work; tooltips are built on hover only |
+| Accessibility | colour-only meaning reduced (market legend in words, signed amounts, textual refusal reasons); still no font-size control beyond window scale |
+| Safety | no gold, bags, chat or protected API touched; `Compat` unchanged |
+
+**What is still not verified.** Nothing in this pass has been rendered by a client: tooltip text
+wrapping at 16001 fonts, tooltip anchoring near screen edges, the Stock button's 52 px width at
+120% scale, and whether the new Settings copy fits its 32 px rows are all mock-verified only.
+Steps 1–17 of `TESTING.md` remain the gate.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–17 in a live client; fix what only shows rendered. Step 16 is the whole
+   tooltips pass in one sitting.
+2. History pagination (sixty rows is a hard cap today).
+3. `Customers.Dismiss` writes "got tired of waiting and left" for a manual dismissal — decide the
+   wording in the visitor log.
+4. Fold the Dashboard reputation tooltip into `W.Tip` if the shared builder ever grows sections.
+5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop.

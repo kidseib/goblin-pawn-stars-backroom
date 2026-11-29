@@ -4,10 +4,10 @@
 
 <p align="center">
   <a href="https://github.com/kidseib/goblin-pawn-stars-backroom/actions/workflows/ci.yml"><img src="https://github.com/kidseib/goblin-pawn-stars-backroom/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status"></a>
-  <img src="https://img.shields.io/badge/version-2.1.1-c9a24a?style=flat-square" alt="Version 2.1.1">
+  <img src="https://img.shields.io/badge/version-2.2.0-c9a24a?style=flat-square" alt="Version 2.1.1">
   <img src="https://img.shields.io/badge/interface-16001-3f7d4e?style=flat-square" alt="Interface 16001">
   <img src="https://img.shields.io/badge/Lua-5.1-2c2d72?style=flat-square&logo=lua&logoColor=white" alt="Lua 5.1">
-  <img src="https://img.shields.io/badge/tests-127%2F127-3f7d4e?style=flat-square" alt="127 of 127 tests passing">
+  <img src="https://img.shields.io/badge/tests-129%2F129-3f7d4e?style=flat-square" alt="129 of 129 tests passing">
   <img src="https://img.shields.io/badge/dependencies-none-6b4f2a?style=flat-square" alt="No runtime dependencies">
   <img src="https://img.shields.io/badge/license-MIT-3f7d4e?style=flat-square" alt="MIT License">
 </p>
@@ -32,7 +32,7 @@
   <a href="#persistence-important-beta-note">Persistence</a> ·
   <a href="#compatibility-and-safety">Safety</a> ·
   <a href="#development">Development</a> ·
-  <a href="TESTING.md">Testing 2.1.1</a> ·
+  <a href="TESTING.md">Testing 2.2.0</a> ·
   <a href="DEVELOPMENT_LOG.md">Development log</a> ·
   <a href="#ai-disclosure">AI disclosure</a> ·
   <a href="#license">License</a>
@@ -472,7 +472,7 @@ ticks. See `PROGRESS.md` for exactly what was and was not verified.
 
 ## Testing status
 
-* Lua 5.1 syntax check: **passing** (76 files, 24,887 lines).
+* Lua 5.1 syntax check: **passing** (76 files, 25,529 lines).
 * Headless diagnostics suite: **127/127 passing** (the exact count is printed by
   `npm test`).
 * UI smoke (all tabs, splash modes, guided tour, goal card, options panel, negotiation,

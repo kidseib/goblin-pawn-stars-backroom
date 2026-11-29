@@ -4,6 +4,13 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 ## [Unreleased]
 
+## [2.2.0] — 2026-11-29
+
+Nine iterations of interface work on top of 2.1.1, all of them about making the shop explain
+itself. Two of them were bug fixes found while looking: `W.Tip` never enabled the mouse, so every
+tooltip on a plain row was invisible, and three empty states promised customers while the shelves
+were bare.
+
 ### Added
 - Tooltips on the whole Upgrades tab: what the tier card's five numbers mean, what the next
   tier unlocks and what it costs against what you hold, and — for every row and its button —

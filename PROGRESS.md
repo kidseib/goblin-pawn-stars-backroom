@@ -1198,6 +1198,23 @@ more for riding because the pot is restaked at 1.84×, ruin 0–1% / 25–30% / 
 100,000 gc house limit is on the button instead of in a chat line, and the table has 38 lines
 with a rule against repeating itself plus two tests that keep every line fillable.
 
-127 headless tests, `npm run check` exit 0 (76 files, 24,887 lines), UI smoke green, the
+129 headless tests, `npm run check` exit 0 (76 files, 25,529 lines), UI smoke green, the
 economy reconciliation at 0. Still unverified: everything that needs a client — see the
 fifteen steps in `TESTING.md`.
+
+## 2.2.0 — the interface explains itself
+
+Nine iterations after 2.1.1, all of them about the same complaint: the shop stated numbers and
+never said what they meant. Upgrades, Market, Customers, Employees, the Deed, History,
+Achievements, Settings and the Dashboard tiles now explain themselves in tooltips built from the
+same data the rows use, so a tooltip cannot drift from the number it describes.
+
+Two real defects surfaced while doing it. `W.Tip` set `OnEnter` but never called `EnableMouse`, so
+every tooltip on a plain row was dead; the Dashboard's hand-written tooltips had been compensating,
+which is why nobody noticed. And three empty states promised a customer while the shelf was empty,
+a promise the spawner refuses outright. Both now have tests: a smoke assertion that every visible
+row of the tooltip tabs is hoverable, and a headless test that an empty shelf spawns nobody.
+
+129 headless tests, `npm run check` exit 0 (76 files, 25,529 lines), UI smoke green, slowest tab
+refresh 1.89 ms in the mock harness. No client has rendered any of it yet: `TESTING.md` steps 1–17
+are the gate, and step 16 walks the whole tooltip pass.

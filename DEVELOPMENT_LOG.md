@@ -1386,7 +1386,9 @@ loud for a repeated event, is untested by ear. `TESTING.md` step 23 now covers t
 - Version 2.7.0 in `package.json`, `GoblinPawnStars.toc` and `ns.VERSION`; CHANGELOG, PROGRESS,
   TESTING and README/HANDOFF counts updated.
 - Commit `b6b3ceba` on `dev/2.1-back-room` (tree `f8c59b36`), landed as `682fea83` after the publishing
-  job applied the bundle; annotated tag `v2.7.0` (`a7eb068d`) points at `682fea83`.
+  job applied the bundle; the release and tag `v2.7.0` were created from it, and the tag was then
+  fast-forwarded onto this record commit so the tag, the release and the head of
+  `dev/2.1-back-room` name the same commit.
 - Release `v2.7.0`: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.7.0
   (id 462027222, `draft: false`, `prerelease: true`, created 2026-11-29T02:50:19Z) with
   `GoblinPawnStars-2.7.0.zip` (3,471,423 B) and its `.sha256` attached.
@@ -1396,7 +1398,9 @@ loud for a repeated event, is untested by ear. `TESTING.md` step 23 now covers t
   identical to the local build and the TOC inside reads `## Version: 2.7.0`.
 - Gate inside the job: `npm ci && npm run check && npm test && npm run package`, TOC grep, push, tag,
   `gh release create --prerelease --verify-tag`. Workflow runs 46217594749/46217594865 succeeded;
-  `ci/rel270` and `ci/log270` deleted afterwards.
+  `ci/rel270`, `ci/log270`, `ci/rel260` and `ci/log260` are all deleted, and no staging branch remains.
+- The ZIP attached to the release was built from the code commit (`682fea83`); the record commit above
+  it changes only this log, so the tag and branch head agree without changing any shipped file.
 - `main` untouched at `8934b7f5e7d13f8ec76c5b715dd1eea547e8d4a9`.
 - **Caveat, unchanged:** no WoW client has rendered or sounded any of this. `TESTING.md` steps 1–23
   remain the gate.

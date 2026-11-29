@@ -234,7 +234,7 @@ Rules that came from that process and still apply:
 ## 10. First moves for a new agent
 
 1. `git clone` the repo, `git checkout dev/2.1-back-room`, `npm ci`.
-2. `npm run check` (76 files, exit 0) and `npm test` (131 passing, 0 failed) to confirm the tree
+2. `npm run check` (76 files, exit 0) and `npm test` (134 passing, 0 failed) to confirm the tree
    you are on is green before touching it.
 3. Read the last five iteration sections in `DEVELOPMENT_LOG.md` (they are the resume point) and
    `TODO.md` for what is left.

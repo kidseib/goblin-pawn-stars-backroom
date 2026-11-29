@@ -12,10 +12,27 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   purchases line names the market and the wholesaler, and the achievements line points at the
   tab that holds the list.
 
+### Added
+- A tenth archetype: the **Back-Room Regular**. A card sharp who watched the deathroll table,
+  buys blades and armour, pays like someone who just won a pot, and talks about the back room
+  on the shop floor. Tier two and up, so the tie only appears once the back room exists.
+- The ledger keeps daily totals. When an entry ages out of the 250-entry detail list its day
+  keeps a count, a signed credit total and how many sales, purchases, expenses, market events
+  and achievements happened. The lifetime tooltip prints the last three days, so "what did I
+  make yesterday" no longer depends on how much detail the save can carry. Ninety days of
+  totals are kept; past that the oldest day goes.
+
 ### Fixed
 - Dismissing a waiting customer no longer writes "got tired of waiting and left" in the
   visitor log. A wave-off is the shopkeeper's decision and now reads as one; only a customer
   who actually ran out of patience is described that way.
+- A save imported or written before 2.2.1 whose ledger is over the cap is trimmed into daily
+  totals on load instead of being truncated, and roll-up buckets are normalised like the rest
+  of the save (numbers only, known fields, unknown keys dropped).
+- Small controls read as disabled instead of vanishing: `W.Button` now dims to 88% with a
+  legible label colour rather than 65% at a 0.45 grey, and every button label is bounded to
+  its button so a narrow control cannot spill text over the gold border. The ledger pager is
+  20 px tall with the shared fix doing the work.
 
 ## [2.2.0] — 2026-11-29
 

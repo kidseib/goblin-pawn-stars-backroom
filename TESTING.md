@@ -286,6 +286,18 @@ Then have a customer waiting, hover their row, and press ×. The visitor line on
 and the dashboard toast must say they were waved off by the shopkeeper, not that they got tired of
 waiting. Let another customer time out and that one must still say they got tired of waiting.
 
+## 19. Retention tells the truth
+
+Sell enough to fill the ledger past 250 entries (or import a large save with
+`/gps import`). On the History tab: the footer counts the list, the lifetime tooltip must state
+that the newest 250 entries are kept in full and that older days survive as totals, and the last
+three day totals must appear with an entry count and a signed credit figure. Reload and check the
+same numbers are still there, that the lifetime earned/spent/expenses figures did not change, and
+that nothing in the ledger reads as if it were complete when it is not.
+
+At 120% UI scale, hover the pager: the disabled arrow must be readable (dimmed, not blank), the
+page label must not touch either button, and clicking the lit arrow must move exactly one page.
+
 ## What to send back
 
 - `/gps test` summary line.

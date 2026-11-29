@@ -1238,3 +1238,23 @@ only an actual timeout uses the impatient line.
 131 headless tests, `npm run check` exit 0 (76 files, 25,668 lines), UI smoke green, slowest tab
 refresh 2.53 ms in the mock harness. Nothing here has been rendered: `TESTING.md` step 18 covers
 the pager and both dismissal lines, steps 1–17 remain the gate.
+
+## Unreleased — retention, contrast and a tenth archetype
+
+The ledger used to stop at 250 entries by discarding the 251st. It now folds every entry that
+ages out into a per-day total (`historyRollup`): count, signed credits, and how many of each
+kind. The detail list is still 250 and the daily totals are capped at 90 days, so the save is
+bounded at both tiers, the lifetime counters are untouched by pruning, and an imported save over
+the cap is folded on load rather than truncated. The lifetime tooltip prints the last three days
+and states the rule instead of implying completeness.
+
+Small controls came through the shared path: `W.Button` disabled state is legible (88% alpha,
+0.58 label) instead of a 0.45 smudge at 65%, and every button label is bounded to its button.
+The ledger pager is 20 px tall and a smoke attempt drives it end to end.
+
+A tenth archetype — the Back-Room Regular — ties the deathroll table to the shop floor: tier two
+and up, buys steel, pays like a winner, and talks about the pot.
+
+134 headless tests, `npm run check` exit 0 (76 files, 25,968 lines), UI smoke green including the
+pager attempt, slowest tab refresh 1.92 ms. No client has rendered any of it: `TESTING.md`
+steps 1–19 remain the gate.

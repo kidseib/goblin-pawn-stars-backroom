@@ -868,3 +868,92 @@ older `ci/iter15` were deleted afterwards.
 3. A second look at `SetState` contrast on 16 px buttons; if the pager is hard to read, the fix
    belongs in `W.Button`, not in History.
 4. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop.
+
+## Iteration 27 — the ledger keeps days, not just entries
+
+**Why.** The save stopped growing at 250 entries by throwing the 251st away. The UI then had a
+pager over a list that was silently losing its oldest activity, and a lifetime tooltip that
+said "the totals never forget" while the detail behind them was gone. Retention has to be a
+rule the player can read, and the numbers a player can read have to survive it.
+
+**Changed.**
+- `Modules/History.lua`: two-tier retention. `H.Add` still inserts newest-first and prunes to
+  `MAX_ENTRIES` (250), but every pruned entry is *folded* first into `db.historyRollup[day]`:
+  a count, a signed credit `net`, and how many sales, purchases, expenses, market events and
+  achievements that day held. `H.Prune(db)` is idempotent and folds only what is over the cap,
+  so it doubles as the migration for an oversized save. The roll-up is itself bounded (90 days,
+  oldest dropped). New readers: `H.Days(limit)`, `H.DayCount()`, `H.Limits()`.
+- `Core/Persist.lua`: `historyRollup` joins `defaults()`, so it is additive and old saves load
+  with an empty table. `normalize` sanitises it the way it treats every other field — string
+  keys, numbers only for the seven known fields, counts clamped at zero, unknown keys dropped,
+  at most 200 days kept — and then calls `ns.History.Prune(db)` inside a `pcall` so an imported
+  save over the cap is folded rather than truncated.
+- `UI/Tabs/History.lua`: the lifetime tooltip now states the rule in the same breath as the
+  totals ("the newest 250 entries are kept in full; older days survive as daily totals, not as
+  entries"), prints the last three day totals, and says plainly when nothing has been folded
+  yet. The pager tooltip says where the older detail went, and points at the lifetime line.
+
+**Tests.** `pruning the ledger folds old entries into daily totals` writes 400 sales on one day
+and asserts the list stops at the cap, the day keeps 150 entries and 1,050 credits, the kind
+count is preserved, the newest entry is the one kept, and — the invariant that matters — the
+lifetime `earned`/`spent` counters do not move. `an oversized imported save is trimmed into
+totals, not truncated` normalises a 300-entry save with a poisoned roll-up bucket and asserts
+250 entries kept, 54 folded (50 trimmed + 4 already in the bucket), nine sanitised days, junk
+dropped, and the folded credits summing to exactly −162.
+
+## Iteration 28 — small controls through the shared path
+
+**Why.** Iteration 26 shipped a 16 px pager and left its readability to a "look at it later"
+note. The fix does not belong in History: `W.Button:SetState(false)` dimmed the whole control
+to 65% alpha and dropped the label to 0.45/0.42/0.36, which on a small button is a smudge. Any
+narrow button in the addon inherited that.
+
+**Changed.**
+- `UI/Widgets.lua`: disabled state is now 88% alpha with a 0.58/0.54/0.46 label — dimmed but
+  legible, which is what "not now" should look like. Every button label is bounded to
+  `width - 8` at creation, so a narrow control can no longer spill text over its gold border.
+- `UI/Tabs/History.lua`: pager buttons 20 px tall, footer 24 px, list bottom 26 px, page label
+  190 px wide — sized to the shared widget, not patched around it.
+- `tools/smoke_ui.lua`: new attempt `ledger pager pages and states its ends` seeds 130 entries,
+  drives `Older` to the last page and back through `Newer`, asserts the exact page labels
+  (`1-60 of 130` → `61-120 of 130` → `121-130 of 130` → back), asserts the buttons report
+  disabled at the ends, and asserts every pager button is at least 18 px tall with a label that
+  fits inside it. It restores `__NS.db` even when it fails (the first version did not, and the
+  bag-scan attempt after it failed — a reminder that a smoke attempt owns its fixtures).
+
+## Iteration 29 — the back room walks onto the shop floor
+
+**Why.** The two halves of the addon still met only at the wallet: nothing on the shop floor
+knew the deathroll table existed. A tenth archetype is the cheapest honest bridge — it is data,
+it is bounded, it is testable, and it gives the back room a voice through customers rather than
+through more chrome.
+
+**Changed.**
+- `Data/Personalities.lua`: `cardsharp` — "Back-Room Regular", weight 8, `minTier = 2`,
+  opening 0.40–0.66, `maxWill` 1.35, budget 1.15, patience 3, prefers weapon/armor/misc/gem,
+  `rare` 0.15. Five line pools that talk about the table, the pot and the dealer, so the tie
+  reads without a single new UI element. Header comment now says ten archetypes.
+- `Modules/Diagnostics.lua`: the coherence test expects ten personalities; a new test asserts
+  the archetype exists with a valid opening range, at least two lines per pool, that
+  `PersonalityPick(1)` cannot offer it while `PersonalityPick(2)` can (checked deterministically
+  by capturing the pool handed to `weightedPick`), and that no `%{` placeholder reaches a
+  player in any of the five pools.
+- `AGENTS.md`: the "asserts nine personalities" note now says ten.
+
+**Results.** `npm run check` exit 0 (76 files, 25,968 lines); `npm test` 134 passed, 0 failed;
+UI smoke green including the new pager attempt; slowest tab refresh 1.92 ms.
+
+**Not verified.** Still no client: the pager at 120% scale, the disabled contrast against the
+panel, the tooltip's nine-line height, and whether the card sharp's weight (8 of ~148 at tier 2)
+is the right frequency in real play are mock-verified only. `TESTING.md` step 19 is the check.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–19 in a live client — step 16 tooltips, 18 pager, 19 retention copy.
+2. Roll-up visibility beyond the tooltip: a `Days` filter or a seven-day strip would make the
+   totals browsing targets rather than a tooltip secret. Data already exists (`H.Days`).
+3. Retention tuning after real play: 250 detail entries and 90 days may be too small for a
+   daily player; the constants are `MAX_ENTRIES`/`MAX_DAYS` in `Modules/History.lua` and are
+   asserted only through `H.Limits()`.
+4. The card sharp should react to an actual back-room hand (a `backroom` flag on the save read
+   by his greeting pools) — the integration is currently pure dialogue.
+5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop.

@@ -1339,3 +1339,24 @@ are mock-only. `TESTING.md` step 23 covers the notice, the dismissal and the dea
 3. Rung-specific table lines (not just tooltip readings) once someone can hear them in game.
 4. The seven-day strip's week boundary marker.
 5. Standing could eventually gate a table's *greeting* rather than its access; not before step 1.
+
+## Release 2.6.0 — the room notices you (prerelease, verified)
+
+- Version 2.6.0 in `package.json`, `GoblinPawnStars.toc` and `ns.VERSION`; CHANGELOG, PROGRESS,
+  TESTING (new step 23), README/HANDOFF test counts updated.
+- Commit `683fa61` on `dev/2.1-back-room` (tree `8ad00256`), landed as `007fc6bd` after CI applied the
+  bundle; annotated tag `v2.6.0` (`ba8ac78a`) points at `007fc6bd`.
+- Release `v2.6.0`: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.6.0
+  (id 462024299, `draft: false`, `prerelease: true`, created 2026-11-29T02:43:34Z) with
+  `GoblinPawnStars-2.6.0.zip` (3,470,542 B) and `GoblinPawnStars-2.6.0.zip.sha256` attached.
+- Local ZIP sha256 `e7d71b8ad1e6e95954fadf86494cf89880c37c089df53c5ce0cbffcfe4d4a9ea`; the attached asset
+  is `813f9fa58c222501da124e4e0efb434ca4551a8e201e965dd8ee9a54afa3f8b2` and its published `.sha256`
+  matches it. CI rebuilds the archive, so the byte hash differs by zip timestamps only — extracted
+  contents are identical (92 files, digest `c117d02fbc5ad99b06dff424486cec8628a06056c2fcb297b176b781bb8d2ad0`
+  for both) and the TOC inside reads `## Version: 2.6.0`.
+- Gate in the publishing job: `npm ci && npm run check && npm test && npm run package`, TOC grep, then
+  push, tag and `gh release create --prerelease --verify-tag`. Workflow run 46217102748 (CI on the
+  staging branch) and the `release-260` run both succeeded; `ci/rel260` and `ci/log260` are deleted.
+- `main` untouched at `8934b7f5e7d13f8ec76c5b715dd1eea547e8d4a9`.
+- **Caveat, unchanged:** no WoW client has rendered any of this. `TESTING.md` steps 1–23 stay the gate;
+  step 23 is the first that plays a hand from the felt rather than the slash command.

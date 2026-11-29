@@ -1688,3 +1688,22 @@ separate tables, which is why they drifted.
 characters and the apostrophes in "WHAT'S NEW" are the harness's building blocks, not a rendered frame.
 The smoke run builds the splash under the mock and reads its text back; it does not prove the layout, the
 font size or the animation. `TESTING.md` step 26 is the gate.
+
+**Release — verified by download.** https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.12.0
+— `draft: false`, `prerelease: true`, published 2026-11-29T04:08:26Z by `release-dev` run **46223440196**,
+conclusion success, **event `push`** on `dev/2.1-back-room`, head `f653a85`. No dispatch.
+- **Token path, plainly.** The tests and the code landed through two throwaway bridges — `apply-113`
+  (run 46223001807) and `apply-114` (run 46223292769) — i.e. workflow-token pushes, which GitHub will
+  not let start another workflow. The commit that *fired* the release, `f653a85` ("data: finish the
+  changelog history for 2.8.0 – 2.12.0"), was pushed straight to the branch with the app token, and
+  `release-dev` started on that push by itself.
+- Annotated tag `v2.12.0` (`e447274a`) resolves to commit `f653a85`, the head of `dev/2.1-back-room`.
+  `main` is still `8934b7f5`; v2.8.0, v2.9.0, v2.10.0 and v2.11.0 keep their original tags, assets and
+  timestamps.
+- Assets: `GoblinPawnStars-2.12.0.zip` (3,486,407 bytes) and its `.sha256`. The downloaded archive hashes
+  to `34ede5e96c8f0b894809b87b508ea0f49cf28c7ada25ad7d6d0dd4073acd09d0`, exactly the published checksum;
+  inside are one `GoblinPawnStars/` root and 103 entries, a TOC reading `## Version: 2.12.0`,
+  `Data/Changelog.lua` with the 2.8.0 entry, `Modules/Changelog.lua` with `function C.Since`, and the text
+  of `the card never speaks in placeholders`.
+- The no-duplicate guard is unchanged: the previous push of an addon-only backlog edit published nothing,
+  and this run published exactly one new prerelease.

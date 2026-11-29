@@ -25,6 +25,21 @@ ns.UI.Tabs.employees = {
         ui.wages = W.Text(header, "Wages: 0 gc per shop day", 10, T.colors.muted)
         ui.wages:SetPoint("TOPLEFT", 12, -30)
 
+        W.Tip(ui.slots, function()
+            local db = ns.DB.Get()
+            local tier = ns.Data.Tier(db.tier)
+            local used, slots = ns.Staff.Count(), ns.Staff.Slots()
+            return {
+                { "Staff slots", 0.94, 0.78, 0.33 },
+                { string.format("%d used of %d · %d free", used, slots, math.max(0, slots - used)),
+                    0.91, 0.85, 0.69 },
+                { string.format("%s allows %d. Upgrading the shop adds more.", tier.name, tier.employees or 0),
+                    0.85, 0.82, 0.7 },
+                { "A slot limits how many people you employ, not how far they are promoted.",
+                    0.62, 0.58, 0.47 },
+            }
+        end)
+
         ui.autoButton = W.Button(header, "Auto-sell: on", 140, 26, function(_, self)
             local db = ns.DB.Get()
             db.settings.autoSell = not (db.settings.autoSell ~= false)
@@ -98,6 +113,53 @@ ns.UI.Tabs.employees = {
             end, "primary")
             action:SetPoint("RIGHT", -12, 0)
 
+            -- One builder for the row and the button: a dark Hire always has its
+            -- reason on the row it belongs to, not only in a chat toast after a
+            -- click the player cannot make.
+            local function staffTip()
+                local db = ns.DB.Get()
+                local level = ns.Staff.Level(def.key)
+                local maxLevel = def.maxLevel or 5
+                local lines = {
+                    { def.name, 0.94, 0.78, 0.33 },
+                    { string.format("%s · level %d of %d", def.role or "Staff", level, maxLevel),
+                        0.91, 0.85, 0.69 },
+                    { def.fxText or "", 0.37, 0.84, 0.31 },
+                }
+                if def.quote and def.quote ~= "" then
+                    lines[#lines + 1] = { "\"" .. def.quote .. "\"", 0.78, 0.74, 0.63 }
+                end
+                local minTier = def.minTier or 1
+                if (db.tier or 1) < minTier then
+                    lines[#lines + 1] = { string.format("Locked until %s.", ns.Data.Tier(minTier).name),
+                        0.82, 0.42, 0.31 }
+                    return lines
+                end
+                local wage = ns.Data.EmployeeWage(def, level)
+                if wage > 0 then
+                    lines[#lines + 1] = { string.format("Wages %s gc per shop day, charged with rent.",
+                        U.comma(wage)), 0.85, 0.82, 0.7 }
+                end
+                if level >= maxLevel then
+                    lines[#lines + 1] = { "At the top level.", 0.37, 0.84, 0.31 }
+                    return lines
+                end
+                local cost = ns.Data.EmployeeCost(def, level)
+                lines[#lines + 1] = { string.format("%s: %s gc (you have %s)",
+                    level == 0 and "Hiring costs" or "Promoting costs", U.comma(cost),
+                    U.comma(math.floor(db.credits or 0))), 0.91, 0.85, 0.69 }
+                if level == 0 and ns.Staff.Count() >= ns.Staff.Slots() then
+                    lines[#lines + 1] = { string.format("Every staff slot is taken (%d of %d). Upgrade the shop for more.",
+                        ns.Staff.Count(), ns.Staff.Slots()), 0.82, 0.42, 0.31 }
+                elseif (db.credits or 0) < cost then
+                    lines[#lines + 1] = { string.format("You are %s gc short.",
+                        U.comma(math.ceil(cost - (db.credits or 0)))), 0.82, 0.42, 0.31 }
+                end
+                return lines
+            end
+            W.Tip(row, staffTip)
+            W.Tip(action, staffTip)
+
             row.icon = icon
             row.name = name
             row.role = role
@@ -139,8 +201,12 @@ ns.UI.Tabs.employees = {
                     row.action:SetState(false)
                     row.name:SetTextColor(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3])
                 elseif level == 0 then
-                    row.action:SetLabel("Hire — " .. U.comma(cost))
-                    row.action:SetState(db.credits >= cost and ns.Staff.Count() < ns.Staff.Slots())
+                    -- A full staff is a different problem from an empty purse, so
+                    -- it gets a different label instead of a price the player
+                    -- cannot act on.
+                    local free = ns.Staff.Count() < ns.Staff.Slots()
+                    row.action:SetLabel(free and ("Hire — " .. U.comma(cost)) or "No free slot")
+                    row.action:SetState(db.credits >= cost and free)
                     row.name:SetTextColor(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3])
                 else
                     row.action:SetLabel("Promote — " .. U.comma(cost))

@@ -59,6 +59,36 @@ ns.UI.Tabs.deed = {
         end, "gold")
         ui.payButton:SetPoint("RIGHT", -12, 0)
 
+        -- The button goes dark when the purse is short, which is the one case where
+        -- a player needs to know how short without clicking to find out.
+        W.Tip(ui.payButton, function()
+            local state = ns.Campaign.State()
+            if state.completed then
+                return {
+                    { "The ledger is closed", 0.94, 0.78, 0.33 },
+                    { "Every note is paid. Take the shop into endless mode, or open a franchise.",
+                        0.78, 0.74, 0.63 },
+                }
+            end
+            local payment = ns.Campaign.NextPayment()
+            local db = ns.DB.Get()
+            local amount = payment and payment.amount or 0
+            local credits = math.floor(db.credits or 0)
+            local lines = {
+                { payment and payment.title or "The next note", 0.94, 0.78, 0.33 },
+                { string.format("Owes %s gc · you hold %s gc", U.comma(amount), U.comma(credits)),
+                    0.91, 0.85, 0.69 },
+            }
+            if payment and payment.story then
+                lines[#lines + 1] = { payment.story, 0.78, 0.74, 0.63 }
+            end
+            if credits < amount then
+                lines[#lines + 1] = { string.format("You are %s gc short. Sell stock, or wait for better offers.",
+                    U.comma(math.ceil(amount - credits))), 0.82, 0.42, 0.31 }
+            end
+            return lines
+        end)
+
         ui.endlessButton = W.Button(campaign, "Keep the Shop Open", 160, 30, function()
             local ok, err = ns.Campaign.Endless()
             if not ok then

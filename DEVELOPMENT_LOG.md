@@ -572,3 +572,36 @@ panel does nothing.
 
 **Next.** Employees and Deed dark buttons need the same treatment as the back room's RIDE
 button: they go dark without saying why in the place the player is looking.
+
+## Iteration 16 — Employees says why it will not hire you, and the Deed names the shortfall
+
+**Why.** Continuing the dark-button audit from the back room's RIDE fix: the Employees tab
+showed `Hire — 750` on a button that could not be pressed because every staff slot was taken,
+which reads as a money problem and sends the player to the wrong fix. The Deed's `Pay` button
+went dark with the amount owed and no word about the gap between that and the purse.
+
+**Changed.**
+- `UI/Tabs/Employees.lua`: a refused hire now says `No free slot` instead of a price, and the
+  row and its button share one tooltip that states role, level of max, the effect line, the
+  wage, the next cost against current credits, and the one reason the button is dark (all slots
+  taken, or exactly how many credits short). The staff-slots line explains itself too: used,
+  free, what the current tier allows and that a slot limits headcount, not promotion.
+- `UI/Tabs/Deed.lua`: the Pay button's tooltip names the note, what it owes against what the
+  player holds, the note's own story line, and the shortfall in credits when dark.
+
+**Audited, no change needed.** The Deed's museum and curator buttons already carry explicit
+state words (`Done`, `Locked`, `No item`, `Locked until the first payment`) and the curator
+slots already had tooltips; Marta's invite button already distinguishes `Locked`,
+`Story complete` and `Not ready` with a reason line under it. The remaining tabs with real
+problems are Customers (the event button goes dark with no explanation) and History /
+Achievements (no tooltips at all).
+
+**Results.** `npm run check` OK (76 files, 25,180 lines); `npm test` 128 passed, 0 failed, UI
+smoke green.
+
+**Known issues.** Employees' hire tooltip calls `ns.Staff.Count()`/`Slots()` on every hover;
+both are cheap table reads, but a hover on a large staff is still the first place to look if
+profiling ever shows hover cost.
+
+**Next.** Customers: the event button and the queue rows. Then History and Achievements, which
+are the last two tabs without a single tooltip.

@@ -17,6 +17,9 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   so one failing test can no longer cascade into twenty.
 
 ### Changed
+- Employees: a refused hire now says `No free slot` rather than a price it cannot take, and
+  the row, the button and the slots line explain wages, costs, slots and shortfalls in
+  tooltips. The Deed's Pay button names the note, the shortfall and the story behind it.
 - Market rows explain their percentage (demand, events, the daily request), name the active
   event, state the colour legend in words and offer a Stock button that opens that shelf in
   Inventory, which now accepts a category from another tab.

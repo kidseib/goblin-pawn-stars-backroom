@@ -1536,6 +1536,60 @@ function __smoke()
         if not ok then error(err) end
     end)
 
+    attempt("a rank change shows at the table", function()
+        local real = __NS.db
+        local ok, err = pcall(function()
+            local scratch = __NS.DB.Scratch()
+            scratch.credits = 20000
+            scratch.tier = 2
+            scratch.campaign.paid = 2
+            scratch.backroom = scratch.backroom or {}
+            scratch.backroom.wins = 1
+            scratch.backroom.losses = 3
+            __NS.db = scratch
+            __NS.UI.ShowTab("backroom")
+            local api = __NS.UI.Tabs.backroom.api
+            assert(api and api.rollButton and api.result, "the back room has no felt")
+            api.selected = 1
+            api.Refresh()
+            local heard = {}
+            local realToast = __NS.UI.Toast
+            __NS.UI.Toast = function(message) heard[#heard + 1] = tostring(message) end
+            -- First press sits down, second throws the hand that crosses the rank.
+            api.rollButton:GetScript("OnClick")(api.rollButton)
+            assert(__NS.Backroom.Sitting(),
+                "the first press did not sit down; said: " .. table.concat(heard, " | "))
+            local realRandom = math.random
+            math.random = function() return 30 end
+            local threw = pcall(function()
+                local position, draws = 0, { 30, 1 }
+                math.random = function() position = position + 1; return draws[position] or 1 end
+                api.rollButton:GetScript("OnClick")(api.rollButton)
+            end)
+            math.random = realRandom
+            __NS.UI.Toast = realToast
+            assert(threw, "the hand at the table errored")
+            local refreshed, whyNot = pcall(api.Refresh)
+            local text = tostring(api.result:GetText())
+            local record = __NS.Backroom.Record()
+            assert(refreshed, "the back room refresh threw: " .. tostring(whyNot))
+            assert(text:find("has you down as a face at the table", 1, true),
+                string.format("the rank change said nothing on the felt: %s (hands %d, sitting %s, heard %s)",
+                    text, record.hands, tostring(__NS.Backroom.Sitting()), table.concat(heard, " | ")))
+            -- Any further action dismisses it.
+            api.rollButton:GetScript("OnClick")(api.rollButton)
+            api.Refresh()
+            local after = tostring(api.result:GetText())
+            assert(not after:find("has you down as", 1, true),
+                "the rank notice outlived the next action: " .. after)
+            -- And the ladder reads standing too.
+            assert(tostring(__NS.Backroom.RungLine(2)):find("Sable knows your name", 1, true),
+                "the rung line does not follow standing: " .. tostring(__NS.Backroom.RungLine(2)))
+        end)
+        __NS.db = real
+        if not ok then error(err) end
+    end)
+
     attempt("toast", function() __NS.UI.Toast("hello from the smoke test") end)
     attempt("minimap update", function()
         __NS.DB.Get().settings.minimap = false

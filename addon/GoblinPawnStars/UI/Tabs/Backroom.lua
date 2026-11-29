@@ -89,6 +89,11 @@ ns.UI.Tabs.backroom = {
 
         -- The table's own voice. Two lines, so a long line wraps instead of
         -- running under the seal.
+        -- The dealer's last line lives in `lastLine`, never in `ui.talk`: the
+        -- widget and the sentence were the same field once, so the first hand
+        -- settled from the felt replaced the label with a string and the next
+        -- refresh called SetText on a string.
+        ui.lastLine = ""
         ui.talk = W.Text(room, "", 10, T.colors.goldDim)
         ui.talk:SetPoint("TOPLEFT", 62, -90)
         ui.talk:SetPoint("TOPRIGHT", -12, -90)
@@ -170,6 +175,9 @@ ns.UI.Tabs.backroom = {
                     { string.format("Opens at %d, pays %d standing for a won hand.",
                         entry.opening or 0, entry.rep or 0), 0.85, 0.82, 0.7 },
                 }
+                -- What this table makes of the shop right now: the ladder and
+                -- the standing line read the same derived number.
+                rows[#rows + 1] = { ns.Backroom.RungLine(index), 0.62, 0.74, 0.6 }
                 local shopTier = tonumber(DB.Get().tier) or 1
                 if shopTier < (entry.tier or 1) then
                     rows[#rows + 1] = { string.format("Needs a tier %d shop; yours is tier %d.",
@@ -191,6 +199,9 @@ ns.UI.Tabs.backroom = {
         ui.odds:SetPoint("BOTTOMRIGHT", -12, 52)
 
         local function press()
+            -- A rank notice belongs to the hand that caused it, so any further
+            -- action at the table dismisses it.
+            ui.rankNote = nil
             if not ns.Backroom.Unlocked() then
                 if ns.UI and ns.UI.ShowTab then ns.UI.ShowTab("deed") end
                 return
@@ -211,6 +222,7 @@ ns.UI.Tabs.backroom = {
             local live = ns.Backroom.Sitting()
             if live then
                 local round = ns.Backroom.Roll()
+                if round and round.rankUp then ui.rankNote = round.rankUp end
                 if ns.Sound then ns.Sound.Play("dice") end
                 if round and round.won ~= nil then
                     local rung = ns.Backroom.Rungs()[round.rung or live.rung or 1]
@@ -229,7 +241,7 @@ ns.UI.Tabs.backroom = {
                         end
                     end
                     local line = ns.Backroom.Line(key, vars)
-                    ui.talk = line
+                    ui.lastLine = line
                     if ns.UI and ns.UI.Toast then
                         ns.UI.Toast(line ~= "" and line
                             or (round.won and "The pot is yours." or "The die found the one."))
@@ -248,9 +260,9 @@ ns.UI.Tabs.backroom = {
             if ns.Sound then ns.Sound.Play("dice") end
             if rung then
                 local firstSit = (tonumber(ns.Backroom.Record().hands) or 0) <= 1
-                ui.talk = ns.Backroom.Line(firstSit and "greeting" or "open",
+                ui.lastLine = ns.Backroom.Line(firstSit and "greeting" or "open",
                     { name = rung.name, stake = U.comma(rung.stake) })
-                if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
+                if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.lastLine) end
             end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end
@@ -301,9 +313,9 @@ ns.UI.Tabs.backroom = {
             local rung = ns.Backroom.Rungs()[ui.selected]
             local beforeThrow = ns.Backroom.CanWalk()
             if ns.Sound then ns.Sound.Play("walk") end
-            ui.talk = ns.Backroom.Line(beforeThrow and "sitout" or "walk",
+            ui.lastLine = ns.Backroom.Line(beforeThrow and "sitout" or "walk",
                 { name = (rung and rung.name) or "The house" })
-            if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
+            if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.lastLine) end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end, "neutral")
         ui.walkButton:SetPoint("BOTTOMLEFT", 220, 8)
@@ -397,8 +409,11 @@ ns.UI.Tabs.backroom = {
                     rung and rung.name or "The table", U.comma(odds.stake), U.comma(odds.payout)))
             end
 
-            ui.talk:SetText(ui.talk ~= "" and ui.talk
-                or "|cff9c8a5aAn honest coin and a dishonest room.|r")
+            local spoken = ui.lastLine
+            if not spoken or spoken == "" then
+                spoken = "|cff9c8a5aAn honest coin and a dishonest room.|r"
+            end
+            ui.talk:SetText(spoken)
 
             -- Stake ladder
             for position, button in ipairs(ui.stakeButtons) do
@@ -465,7 +480,7 @@ ns.UI.Tabs.backroom = {
                     -- Say it once per pot, not once per second.
                     if ui.__capPot ~= pending then
                         ui.__capPot = pending
-                        ui.talk = ns.Backroom.Line("cap", { name = (rung and rung.name) or "The house" })
+                        ui.lastLine = ns.Backroom.Line("cap", { name = (rung and rung.name) or "The house" })
                     end
                 end
             elseif sitting then
@@ -552,6 +567,14 @@ ns.UI.Tabs.backroom = {
                 ui.result:SetText(sitting and "|cffffd700The die is in your hand.|r"
                     or "|cff9c8a5aThe house never hurries.|r")
                 ui.result:SetTextColor(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3])
+            end
+
+            -- The room noticing you is worth one line, on the same label the
+            -- hand's outcome already uses. It lives until the next action at the
+            -- table, because that is when the outcome text is replaced too.
+            if ui.rankNote then
+                ui.result:SetText(string.format("%s\n|cffffd700The room has you down as %s now.|r",
+                    ui.result:GetText() or "", ui.rankNote))
             end
         end
 

@@ -199,6 +199,10 @@ end
 --  can take a stake, so no path pays a hand twice.
 local function settle(s, won)
     local odds = B.Odds(s.stake)
+    -- Where the room's regard stood before the hand. Standing is derived from
+    -- hands sat through, so a win and a loss both move it; the announce below is
+    -- the only thing that needs the before/after pair.
+    local beforeIndex = B.Standing((tonumber(s.wins) or 0) + (tonumber(s.losses) or 0)).index
     s.live = false
     s.result = won and "win" or "lose"
     s.payout = won and odds.payout or 0
@@ -228,6 +232,7 @@ local function settle(s, won)
         end
     end
 
+    local rankUp = nil
     if won then
         s.pending = odds.payout
         s.wins = (tonumber(s.wins) or 0) + 1
@@ -256,7 +261,13 @@ local function settle(s, won)
         end
     end
 
-    return won
+    -- A rank change is announced once, by the hand that caused it: the caller
+    -- gets the new rank's name and nothing else. Settling again at the same rank
+    -- returns nil, so the table cannot repeat itself every hand.
+    local after = B.Standing((tonumber(s.wins) or 0) + (tonumber(s.losses) or 0))
+    if after.index > beforeIndex then rankUp = after.rank end
+
+    return won, rankUp
 end
 
 --- One exchange: the player throws, then the Baron answers. Each throw is a
@@ -274,7 +285,7 @@ function B.Roll()
     record(s, "you", playerRoll)
     round.player = playerRoll
     if playerRoll == 1 then
-        round.won = settle(s, false)
+        round.won, round.rankUp = settle(s, false)
         return round
     end
 
@@ -283,7 +294,7 @@ function B.Roll()
     record(s, "baron", baronRoll)
     round.baron = baronRoll
     if baronRoll == 1 then
-        round.won = settle(s, true)
+        round.won, round.rankUp = settle(s, true)
         return round
     end
 
@@ -446,6 +457,45 @@ function B.Standing(hands)
         nextAt = nextAt,
         ranks = #STANDING,
     }
+end
+
+-- What each rung makes of a player, in the room's own voice. The thresholds are
+-- standing ranks (`STANDING`), not hand counts, so a table's reading of you moves
+-- the moment the header does. Rung one sits with anyone who can pay, which is the
+-- joke: it is the only table that has no opinion.
+local RUNG_REGARD = {
+    {
+        at = 1,
+        low = "Nib will sit with anyone who can pay.",
+        high = "Nib will sit with anyone who can pay.",
+    },
+    {
+        at = 2,
+        low = "Sable takes your stake, but not your name.",
+        high = "Sable knows your name now. That costs extra.",
+    },
+    {
+        at = 3,
+        low = "Old Gristle deals to strangers. You are still one.",
+        high = "Old Gristle nods when you sit down.",
+    },
+    {
+        at = 4,
+        low = "Baron Vex has never heard of your shop.",
+        high = "Baron Vex knows the shop's name. It is not a compliment.",
+    },
+}
+
+--- What the table at `index` makes of this shop right now. Derived from the
+-- standing the header already shows, so the ladder and the header cannot
+-- disagree, and nothing here is stored.
+function B.RungLine(index)
+    local rung = rungAt(index)
+    if not rung then return "" end
+    local regard = RUNG_REGARD[tonumber(index) or 0]
+    if not regard then return "" end
+    local standing = B.Standing()
+    return standing.index >= regard.at and regard.high or regard.low
 end
 
 --- The room's record, for the header.

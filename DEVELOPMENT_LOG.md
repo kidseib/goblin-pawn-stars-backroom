@@ -1280,3 +1280,62 @@ gate.
   TOC version inside the ZIP, pushed the branch, tagged, and created the prerelease with
   `gh release create --prerelease --verify-tag`.
 - `main` untouched; `ci/rel250` was deleted after the run.
+
+## Iteration 38 — the room notices you, and reads you back
+
+**Why.** Standing was a number and a rank in the header, and the log's top open item was that nothing
+in the room reacted to it: a rank change went unannounced, and the four tables read as a price list.
+The merged room still felt like a side table because nothing there had an opinion about the shop.
+
+**Changed.**
+- `Modules/Backroom.lua`: `settle` takes the rank index before the hand, computes it again after the
+  increments and returns the new rank's name as a second return value; `B.Roll` carries it as
+  `round.rankUp`. Nothing new is stored — the notice lives exactly as long as the round that made it.
+- `Modules/Backroom.lua`: `RUNG_REGARD` and `B.RungLine(index)` give each table a line that depends on
+  `B.Standing()`: strangers and known names read differently at the second, third and fourth tables,
+  and the first table has no opinion on purpose. Rungs that do not exist return `""`.
+- `UI/Tabs/Backroom.lua`: the felt's outcome label gains one gold line when `round.rankUp` is set
+  ("The room has you down as X now."), cleared at the start of every action at the table; the stake
+  ladder's tooltip gained the rung's reading above the shop-tier reason.
+- Tests: `a rank change is announced once, at the table` and `the rungs read a player back`.
+- Smoke: `a rank change shows at the table`, which plays a hand through the felt button.
+
+**Not inflated.** The notice reuses the label the hand's outcome already uses (gold, 11 pt, wraps in
+the 380 px felt column) and the life of that text — the next action replaces it. No new frame, no
+timer, no saved field, no standing gate on any table: the rungs still deal to anyone who can pay.
+
+**Results.** `npm run check` exit 0 (76 files, 27,008 lines); `npm test` 144 passed, 0 failed; UI smoke
+green; slowest tab refresh 2.37 ms; `bench: PASS - 15.4 us/call, 0.93 ms per 60 rows`.
+
+## Iteration 39 — the felt's label was holding the sentence
+
+**Why.** The new smoke attempt plays a hand *through the felt button*, which no earlier attempt did,
+and it failed immediately: `attempt to call a nil value (method 'SetText')` at the tab's talk refresh.
+Reading the tab showed the cause — `ui.talk` was both the FontString and the last spoken sentence
+(`ui.talk = line` in four places), so the first hand settled from the felt replaced the widget with a
+string and the next refresh called a method on that string. A player who played one hand from the
+button would have seen a Lua error, and the tab's copy would have stopped updating. Pre-existing since
+the merge; no earlier harness path exercised it.
+
+**Changed.**
+- `UI/Tabs/Backroom.lua`: the sentence moved to `ui.lastLine` (initialised in `Create`), the four
+  write sites follow it, and `Refresh` renders `ui.lastLine` with the existing default line when it is
+  empty. `ui.talk` is only ever the FontString now.
+- The existing smoke attempt was corrected to refresh the tab explicitly after clicking, because the
+  mock's global refresh does not re-render a lazily built tab; the assertion still proves the notice
+  appears and is dismissed by the next action.
+
+**Results.** `npm run check` exit 0 (76 files, 27,008 lines); `npm test` **144 passed, 0 failed**; UI
+smoke green including the corrected attempt; slowest tab refresh 2.37 ms; `bench: PASS`.
+
+**Not verified.** No client: the two extra tooltip rows under the stake ladder, the notice's fit in
+the felt column at 80% scale, and whether the message reads as a reward or as noise in a long session
+are mock-only. `TESTING.md` step 23 covers the notice, the dismissal and the dealer line.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–23 in a live client — 19–23 are the new gates, and step 23 is the first that
+   requires playing a hand from the felt rather than the slash command.
+2. A short sound cue on a rank change (the room already has guarded cues for `coin` and `dice`).
+3. Rung-specific table lines (not just tooltip readings) once someone can hear them in game.
+4. The seven-day strip's week boundary marker.
+5. Standing could eventually gate a table's *greeting* rather than its access; not before step 1.

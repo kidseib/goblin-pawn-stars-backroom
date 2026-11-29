@@ -6,6 +6,36 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.6.0] — 2026-11-29
+
+### Added
+- **The room notices you, once.** The hand that crosses a standing rank says so on the felt's own
+  outcome label: "The room has you down as a face at the table now." The notice belongs to that hand
+  — it is cleared by the next action at the table, so it cannot repeat on the following hands, and
+  the hand that caused it carries the rank in `round.rankUp` so nothing is stored to remember it.
+- **The rungs read you back.** Each table's tooltip now says what that table makes of this shop, from
+  the same derived standing the header shows: *Sable takes your stake, but not your name* until you
+  are a face at the table, *Old Gristle nods when you sit down* once you are a regular, and Baron Vex
+  does not know the shop's name until you are a name the house knows. The ladder stopped being a
+  price list and started being an opinion.
+
+### Fixed
+- **The felt's dealer line no longer eats its own label.** `ui.talk` held both the FontString and the
+  sentence spoken last, so the first hand settled from the ticker replaced the widget with a string
+  and the next refresh called `SetText` on it — a real Lua error on the tab after any hand played
+  from the button. The sentence now lives in `ui.lastLine`; the widget stays a widget. This was
+  caught by the new smoke attempt that plays a hand through the felt rather than through the module.
+
+### Verified
+- `npm run check` exit 0 (76 files, 27,008 lines); `npm test` **144 passed, 0 failed**; UI smoke green
+  including `a rank change shows at the table` (notice appears, disappears on the next action, and the
+  rung line follows standing); slowest tab refresh 2.37 ms; `bench: PASS - 15.4 us/call, 0.93 ms per
+  60 rows`.
+- Two new headless tests: `a rank change is announced once, at the table` (the crossing hand names the
+  rank, the next two hands return nothing) and `the rungs read a player back` (each rung's line at
+  four standing ranks, plus rungs that do not exist).
+
+
 ## [2.5.0] — 2026-11-29
 
 ### Added

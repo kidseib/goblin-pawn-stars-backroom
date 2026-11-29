@@ -1320,3 +1320,22 @@ per sixty-row refresh (measured: 0.8-1.3 ms) — so the harness cost is a number
 142 headless tests, `npm run check` exit 0 (76 files, 26,846 lines), UI smoke green including the
 retention line and the standing line; slowest tab refresh 2.36 ms. Nothing rendered: `TESTING.md`
 steps 1–22 remain the gate.
+
+## Unreleased — the room notices you
+
+Standing existed as a number and a rank; 2.6.0 makes it answer back. The hand that crosses a rank
+says so once, on the felt's outcome label — cleared by the next action, carried by the hand that
+caused it, stored nowhere. The stake ladder's tooltips now read the same derived standing the header
+shows, so each table has an opinion instead of a price: Sable does not know your name until you are a
+face at the table, Old Gristle nods once you are a regular, and the Baron's opinion has to be earned
+at a hundred hands.
+
+Writing the smoke attempt that plays a hand *through the felt* rather than through the module found a
+real bug: the dealer's line and the label that shows it were the same field, so the first hand
+settled from the button turned the label into a string and the next refresh called `SetText` on it.
+That is a Lua error a player would see after one hand of the merged back room. The sentence now lives
+in `ui.lastLine` and the widget stays a widget.
+
+144 headless tests, `npm run check` exit 0 (76 files, 27,008 lines), UI smoke green including the new
+rank-change attempt, slowest tab refresh 2.37 ms, `bench: PASS - 15.4 us/call, 0.93 ms per 60 rows`.
+Nothing rendered: `TESTING.md` steps 1–23 remain the gate.

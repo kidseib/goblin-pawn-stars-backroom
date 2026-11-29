@@ -3891,6 +3891,95 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 38: the room noticing you is a moment, not a tick. The hand that
+    -- crosses a rank carries its name exactly once; the next hand at the same rank
+    -- carries nothing, so a session cannot repeat the line every throw.
+    test("a rank change is announced once, at the table", function()
+        withScratch(function(scratch)
+            scratch.credits = 20000
+            scratch.tier = 2
+            scratch.campaign.paid = 2
+            scratch.backroom = scratch.backroom or {}
+            scratch.backroom.wins = 1
+            scratch.backroom.losses = 3
+        end, function(scratch)
+            local real = math.random
+            local function winningHand()
+                -- A won hand leaves the pot on the felt; taking it is what lets
+                -- the next hand open. Sit down first, too: opening a hand must
+                -- not run on a stubbed die, because the rest of the shop draws
+                -- from the same one.
+                if ns.Backroom.Pending() > 0 then ns.Backroom.Take() end
+                local opened, why = ns.Backroom.Open(1)
+                expect(opened, "the table refused the hand: " .. tostring(why))
+                local position, draws = 0, { 30, 1 }
+                math.random = function()
+                    position = position + 1
+                    return draws[position] or 1
+                end
+                local fine, round = pcall(ns.Backroom.Roll)
+                math.random = real
+                expect(fine, "the hand did not settle: " .. tostring(round))
+                expect(round and round.won == true, "the hand did not settle as won")
+                return round
+            end
+
+            expectEqual(ns.Backroom.Standing().index, 1, "the scratch did not start unranked")
+
+            local fifth = winningHand()
+            expectEqual(ns.Backroom.Standing().played, 5, "the fifth hand was not counted")
+            expectEqual(fifth.rankUp, "a face at the table",
+                "the hand that crossed the rank did not announce it")
+
+            local sixth = winningHand()
+            expectEqual(ns.Backroom.Standing().played, 6, "the sixth hand was not counted")
+            expectEqual(sixth.rankUp, nil, "the rank was announced twice")
+            expectEqual(winningHand().rankUp, nil, "the rank was announced three times")
+
+            -- And the notice never came at the cost of the hand's own outcome.
+            expectEqual(ns.Backroom.Standing().rank, "a face at the table",
+                "the rank the hand announced is not the rank the header shows")
+        end)
+    end)
+
+    -- Iteration 38: the rungs read the same derived standing the header shows, so
+    -- the ladder stops being a price list and starts being an opinion.
+    test("the rungs read a player back", function()
+        withScratch(function(scratch)
+            scratch.backroom = scratch.backroom or {}
+            scratch.backroom.wins = 0
+            scratch.backroom.losses = 0
+        end, function(scratch)
+            expectEqual(ns.Backroom.RungLine(1), "Nib will sit with anyone who can pay.",
+                "the bottom table lost its line")
+            expectEqual(ns.Backroom.RungLine(4), "Baron Vex has never heard of your shop.",
+                "the top table does not read a stranger as a stranger")
+
+            scratch.backroom.wins = 6
+            scratch.backroom.losses = 4
+            expectEqual(ns.Backroom.RungLine(2), "Sable knows your name now. That costs extra.",
+                "the second table does not notice a face")
+            expectEqual(ns.Backroom.RungLine(4), "Baron Vex has never heard of your shop.",
+                "a face at the table is already a name to the Baron")
+
+            scratch.backroom.wins = 20
+            scratch.backroom.losses = 10
+            expectEqual(ns.Backroom.RungLine(3), "Old Gristle nods when you sit down.",
+                "a regular is still a stranger to the pit")
+            expectEqual(ns.Backroom.RungLine(4), "Baron Vex has never heard of your shop.",
+                "a regular is already a name to the Baron")
+
+            scratch.backroom.wins = 70
+            scratch.backroom.losses = 30
+            expectEqual(ns.Backroom.RungLine(4), "Baron Vex knows the shop's name. It is not a compliment.",
+                "the Baron still claims not to know a known name")
+
+            -- Rungs that do not exist say nothing rather than guessing.
+            expectEqual(ns.Backroom.RungLine(9), "", "a missing rung invented a line")
+            expectEqual(ns.Backroom.RungLine(0), "", "rung zero invented a line")
+        end)
+    end)
+
     -- Iteration 33: the seven-day strip must be the day view's own first page, not
     -- a second calculation that can drift from it.
     test("the seven-day strip is the first page of days", function()

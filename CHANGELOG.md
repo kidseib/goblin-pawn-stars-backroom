@@ -20,6 +20,10 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 - Empty states no longer promise customers while the shelves are bare: the queue, the dashboard
   toast and the inventory empty state now state the real rule and name the Wholesaler.
 
+### Added
+- Smoke coverage that every tooltip-bearing tab row is hoverable (the regression that hid all
+  row tooltips at once) and a timed refresh per tab, failing above 100 ms.
+
 ### Changed
 - Settings explains every switch and button: what sound, the minimap coin and bag collection
   touch, when the salesperson sells, what pause actually stops, what the arrival modes and the

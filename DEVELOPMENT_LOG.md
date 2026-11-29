@@ -733,3 +733,26 @@ would make the sentence a lie, so it belongs in the compatibility checklist.
 
 **Next.** Performance: measure a full tab refresh with the existing `ns.Perf` hook, record the
 numbers, and only then decide whether anything needs reshaping.
+
+## Iteration 22 — a guard for hoverable rows, and a measured refresh
+
+**Why.** Iteration 15 found that `W.Tip` had never enabled the mouse, which silently disabled
+every tooltip on a plain frame. A comment cannot prevent that recurring; a test can. At the same
+time the suite had no statement at all about how long a tab refresh takes, so "smooth" was an
+opinion rather than a number.
+
+**Changed.**
+- `tools/smoke_ui.lua`: new attempt that builds and refreshes Upgrades, Market, History,
+  Achievements and Customers and asserts every visible row of each is mouse-enabled — the
+  property `W.Tip` is responsible for. Another attempt times `api.Refresh()` for every tab and
+  fails above 100 ms, printing the slowest one so a regression names itself.
+
+**Results.** `npm run check` OK (76 files); `npm test` 129 passed, 0 failed, UI smoke green.
+Slowest tab refresh in the mock harness: **achievements 1.89 ms**. This is a mocked client, not
+the game; it bounds algorithmic cost (the thing a code change can break) rather than GPU or font
+cost, which the mock does not have.
+
+**Known issues.** The 100 ms ceiling is deliberately loose — a headless mock cannot model a
+client frame. It will catch a loop that rescans the save per row, not a font cache miss.
+
+**Next.** 2.2.0: version, changelog, docs counts and the release audit.

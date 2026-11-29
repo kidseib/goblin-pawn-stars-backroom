@@ -1350,6 +1350,41 @@ function __smoke()
         assert(frame.mouseEnabled, "W.Tip left a plain frame unable to receive the mouse")
     end)
 
+    attempt("every tab row that explains itself can be hovered", function()
+        local tabs = __NS.UI.Tabs
+        local checked = 0
+        for _, id in ipairs({ "upgrades", "market", "history", "achievements", "customers" }) do
+            local def = tabs[id]
+            local api = def and def.api
+            assert(api, "tab " .. id .. " was not built")
+            if def.frame and not def.frame:IsShown() then def.frame:Show() end
+            if api.Refresh then api.Refresh() end
+            for _, row in ipairs(api.rows or {}) do
+                if row.IsShown and row:IsShown() then
+                    assert(row.mouseEnabled, id .. " row carries a tooltip but cannot receive the mouse")
+                    checked = checked + 1
+                end
+            end
+        end
+        assert(checked > 10, "only " .. checked .. " rows were inspected")
+    end)
+
+    attempt("a full refresh of every tab stays well inside a frame", function()
+        local worst, worstId = 0, nil
+        for id, def in pairs(__NS.UI.Tabs) do
+            local api = def.api
+            if api and api.Refresh and def.frame then
+                def.frame:Show()
+                local started = os.clock()
+                api.Refresh()
+                local elapsed = (os.clock() - started) * 1000
+                if elapsed > worst then worst, worstId = elapsed, id end
+            end
+        end
+        print(string.format("slowest tab refresh: %s %.2f ms", tostring(worstId), worst))
+        assert(worst < 100, string.format("%s refresh took %.2f ms", tostring(worstId), worst))
+    end)
+
     for _, message in ipairs(CHAT_MESSAGES) do
         local text = tostring(message)
         if text:find("Tab error", 1, true) or text:find("attempt to index", 1, true) then

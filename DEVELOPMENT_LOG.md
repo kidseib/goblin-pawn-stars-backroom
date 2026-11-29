@@ -1473,8 +1473,32 @@ step 24 covers all three.
   carries the change also carries the release. It is idempotent (`gh release view` before creating,
   `git rev-parse` before tagging), refuses to overwrite a release, and bumps the patch when a version
   is reused instead of publishing a second release for the same tag.
-- **Trigger verification, honestly.** This agent cannot push to `dev/2.1-back-room` with a token that
-  would fire `push` workflows, so 2.8.0 was published by *dispatching* `release-dev.yml` on the branch
-  head; the run log and the resulting release are the evidence. The `push` trigger is the same job, but
-  it has not been exercised by a push from a human account yet — the first such push is the real test,
-  and `DEVELOPMENT_LOG.md` will record it.
+- **What actually blocked the first attempt.** The bridge job pushed the 2.8.0 commit and GitHub
+  rejected it: *"refusing to allow a GitHub App to create or update workflow `.github/workflows/release-dev.yml`
+  without `workflows` permission"*. A `GITHUB_TOKEN` can never gain that permission, so no workflow can
+  push a commit that adds or edits a file under `.github/workflows/`. The fix is structural, not a
+  retry: the code commit ships through the bridge *without* workflow files, and workflow files are
+  committed to `dev/2.1-back-room` by an app/user token that does have the permission. That is how
+  `release-dev.yml` itself landed (commit `259e518f`), and every future workflow edit must land the
+  same way.
+- **Trigger verification, for real.** The app-token commit `259e518f` was a normal push to
+  `dev/2.1-back-room`, and it started run **46219830709** of `release-dev` (conclusion: success)
+  without anyone dispatching it. So the `push` trigger is proven, not assumed. The earlier plan to
+  publish 2.8.0 by dispatch became unnecessary and was not used.
+
+## Delivery — 2.8.0 (first release from the automated pipeline)
+
+- **Release:** https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.8.0 —
+  `draft: false`, `prerelease: true`, published 2026-11-29T03:19:53Z.
+- **Tag:** annotated `v2.8.0` (object `872ceb3`) resolving to commit `259e518f`, which was the head of
+  `dev/2.1-back-room` when it was published. `main` is still `8934b7f` and untouched.
+- **Assets:** `GoblinPawnStars-2.8.0.zip` (3,475,630 bytes, sha256
+  `87a06682d6e3c3e8534c93ec696448a00a269b2a7809786d8e0c091d85b42df1`) and
+  `GoblinPawnStars-2.8.0.zip.sha256`; the downloaded archive hashes to the same value, holds 92 files
+  under one `GoblinPawnStars/` root, and its TOC reads `## Version: 2.8.0`. The wheel of fortune: the
+  archive contains the iteration-41 code (`regard2` pool, `CHANGE_NOTES`, `WeekStrip`).
+- **Why the ZIP hash differs from the local build** (`5ced47…`): zip stores per-file timestamps, so two
+  builds of the same tree are never byte-identical. The contents are what is compared, and they match.
+- **Next time:** pushing an addon change to `dev/2.1-back-room` without bumping the version will make
+  the workflow bump the patch itself and publish that. Pushing docs only will find the addon unchanged
+  against the newest tag and publish nothing, which is the intended guard.

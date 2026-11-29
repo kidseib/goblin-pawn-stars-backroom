@@ -4379,6 +4379,53 @@ function D.Run()
         end)
     end)
 
+    test("the table never says the same line twice running", function()
+        withScratch(function(scratch)
+            scratch.credits = 500
+            scratch.campaign.paid = 2
+        end, function()
+            local previous = nil
+            local repeats = 0
+            for _ = 1, 80 do
+                local line = ns.Backroom.Line("win", { name = "Nib", pot = "92", stake = "50" })
+                expect(line ~= "", "the win pool produced nothing")
+                if line == previous then repeats = repeats + 1 end
+                previous = line
+            end
+            expectEqual(repeats, 0, "the table repeated itself " .. repeats .. " times")
+        end)
+    end)
+
+    test("every table line fills its placeholders", function()
+        withScratch(function(scratch)
+            scratch.credits = 500
+            scratch.campaign.paid = 2
+        end, function()
+            local vars = { name = "Sable", pot = "368", stake = "200", rake = "32", roll = "17" }
+            local seen = 0
+            for key, pool in pairs(ns.Data.Backroom.lines) do
+                expect(type(pool) == "table" and #pool > 0, "the " .. key .. " pool is empty")
+                for index, raw in ipairs(pool) do
+                    local missing = {}
+                    local filled = raw:gsub("{(%w+)}", function(token)
+                        if vars[token] == nil then missing[#missing + 1] = token end
+                        return vars[token] or ""
+                    end)
+                    seen = seen + 1
+                    expect(#missing == 0, string.format("line %s[%d] wants %s and nothing supplies it",
+                        key, index, table.concat(missing, ", ")))
+                    expect(not filled:find("{", 1, true),
+                        string.format("line %s[%d] left a placeholder: %s", key, index, filled))
+                end
+            end
+            expect(seen >= 30, "the room's voice shrank to " .. seen .. " lines")
+            for _, key in ipairs({ "greeting", "open", "win", "lose", "walk", "cap", "locked" }) do
+                expect(type(ns.Data.Backroom.lines[key]) == "table" and #ns.Data.Backroom.lines[key] > 0,
+                    "the room lost its " .. key .. " voice")
+            end
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

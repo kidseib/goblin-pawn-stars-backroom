@@ -389,10 +389,19 @@ function B.CanWalk()
 end
 
 --- A spoken line for the table, filled with the hand's numbers.
+--  Never says the same thing twice in a row: a room that repeats itself reads as
+--  a room that is not paying attention. The memory is per session, not in the save.
+local lastLine, lastIndex = {}, {}
 function B.Line(key, vars)
     local pool = (data().lines or {})[key]
     if type(pool) ~= "table" or #pool == 0 then return "" end
-    return U.fill(pool[math.random(#pool)], vars or {})
+    local pick = math.random(#pool)
+    if #pool > 1 and pick == lastIndex[key] then
+        pick = (pick % #pool) + 1
+    end
+    lastIndex[key] = pick
+    lastLine[key] = pool[pick]
+    return U.fill(pool[pick], vars or {})
 end
 
 --- The room's record, for the header.

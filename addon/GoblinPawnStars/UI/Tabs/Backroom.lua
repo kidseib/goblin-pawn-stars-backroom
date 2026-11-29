@@ -194,7 +194,18 @@ ns.UI.Tabs.backroom = {
                     local name = (rung and rung.name) or "the house"
                     local odds = ns.Backroom.Odds(round.stake or 0)
                     local vars = { name = name, pot = U.comma(odds.payout), stake = U.comma(odds.stake) }
-                    local line = ns.Backroom.Line(round.won and "win" or "lose", vars)
+                    local key = "lose"
+                    if round.won then
+                        local record = ns.Backroom.Record()
+                        if (tonumber(record.run) or 0) >= 3 then
+                            key = "run"
+                        elseif odds.payout >= 1000 then
+                            key = "bigpot"
+                        else
+                            key = "win"
+                        end
+                    end
+                    local line = ns.Backroom.Line(key, vars)
                     ui.talk = line
                     if ns.UI and ns.UI.Toast then
                         ns.UI.Toast(line ~= "" and line
@@ -213,7 +224,9 @@ ns.UI.Tabs.backroom = {
             local rung = ns.Backroom.Rungs()[ui.selected]
             if ns.Sound then ns.Sound.Play("dice") end
             if rung then
-                ui.talk = ns.Backroom.Line("open", { name = rung.name })
+                local firstSit = (tonumber(ns.Backroom.Record().hands) or 0) <= 1
+                ui.talk = ns.Backroom.Line(firstSit and "greeting" or "open",
+                    { name = rung.name, stake = U.comma(rung.stake) })
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
             end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
@@ -263,8 +276,10 @@ ns.UI.Tabs.backroom = {
                 return
             end
             local rung = ns.Backroom.Rungs()[ui.selected]
+            local beforeThrow = ns.Backroom.CanWalk()
             if ns.Sound then ns.Sound.Play("walk") end
-            ui.talk = ns.Backroom.Line("walk", { name = (rung and rung.name) or "The house" })
+            ui.talk = ns.Backroom.Line(beforeThrow and "sitout" or "walk",
+                { name = (rung and rung.name) or "The house" })
             if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.talk) end
             if ns.UI and ns.UI.Refresh then ns.UI.Refresh() end
         end, "neutral")

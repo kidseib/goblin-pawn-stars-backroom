@@ -399,3 +399,31 @@ recording because it is exactly the kind of number a reader would trust without 
 
 **Remaining.** The ride chain's *feel* (how long a chain should be allowed to run before the
 player is bored or scared) still needs a human at a keyboard.
+
+---
+
+## Iteration 12 — The room's voice, and the tests that keep it honest
+
+**Why.** The audit's third item: "the pool is 4–6 lines per event, which is thin for hours".
+It was 3–4, `B.Line` could repeat the same sentence twice in a row, and three moments had no
+voice at all (the first sit of a session, a third straight win, a pot big enough to matter).
+
+**Changed.**
+- Pools expanded: greeting 3 → 7, open 3 → 7, win 3 → 8, lose 3 → 8, walk 2 → 4, plus new
+  `cap` (2), `run` (4), `bigpot` (3) and `sitout` (2). 38 lines where there were 15.
+- `B.Line` never repeats the previous line for the same key (session memory, nothing saved).
+- The tab picks the voice for the moment: the first sit of a session gets a greeting, a
+  third straight win gets a `run` line, a pot of 1,000 gc or more gets `bigpot`, and standing
+  up before the first throw is a `sitout` rather than a forfeit.
+- The `open` line now receives the stake, because two of its lines say it.
+
+**Tests.** Two new ones: eighty "win" draws in a row must never repeat, and every line in
+every pool must fill from the variables the table supplies — the second test fails if a line
+is added that wants `{rake}` and nothing passes it, which is the exact bug that would ship as
+"the table says {rake}" in chat. 127 passed, 0 failed.
+
+**Files.** `Data/Backroom.lua`, `Modules/Backroom.lua`, `UI/Tabs/Backroom.lua`,
+`Modules/Diagnostics.lua`.
+
+**Known.** Variety is a human judgement: 38 lines is a lot more than 15 but only a live
+session will say whether the table still feels like it is listening after an hour.

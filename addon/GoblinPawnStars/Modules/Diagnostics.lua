@@ -3618,7 +3618,9 @@ function D.Run()
             ns.Inventory.Add({ id = 9117, name = "Steer Gem", quality = 2, ilvl = 20,
                 classID = 3, subclassID = 0, category = "gem", value = 90 })
 
+            local seed = 20261129
             local function sample()
+                seed = 20261129
                 local counts = { cloth = 0, gem = 0 }
                 for _ = 1, 400 do
                     scratch.shop.waiting = {}
@@ -3634,33 +3636,51 @@ function D.Run()
                 return counts
             end
 
-            local normal = ns.Shop.ArrivalInterval()
-            expectEqual(ns.Board.Traffic(), 1, "an unchalked board changed the wait for a customer")
-            local plain = sample()
-            expect(plain.gem > 20, "the trader never looked at gems at all")
-
-            local gem = nil
-            for _, placard in ipairs(ns.Board.Candidates()) do
-                if placard.key == "gem" then gem = placard end
+            -- Two independent random samples drift by a few percent a side, which
+            -- made this the one test in the suite that could fail on a bad morning
+            -- (roughly one run in twenty saw a 2.2-sigma gap). A fixed generator
+            -- removes the luck: the same trader, the same rolls, twice.
+            local realRandom = math.random
+            math.random = function(a, b)
+                seed = (1103515245 * seed + 12345) % 2147483648
+                local r = seed / 2147483648
+                if a == nil then return r end
+                if b == nil then return math.floor(r * a) + 1 end
+                return math.floor(r * (b - a + 1)) + a
             end
-            expect(gem, "the board did not offer gems")
-            expect(ns.Board.Chalk("gem"), "the gem line was not chalked")
 
-            -- Advertising is footfall: the wait shrinks by exactly the data value.
-            expectEqual(ns.Board.Traffic(), ns.Data.BoardTraffic,
-                "the chalked board does not state the traffic it applies")
-            local advertised = ns.Shop.ArrivalInterval()
-            expect(advertised < normal, "the chalked board did not shorten the wait for a customer")
-            expect(math.abs(advertised - normal * ns.Data.BoardTraffic) < 0.001,
-                "the wait was not scaled by the data value")
+            local ok, failure = pcall(function()
+                local normal = ns.Shop.ArrivalInterval()
+                expectEqual(ns.Board.Traffic(), 1, "an unchalked board changed the wait for a customer")
+                local plain = sample()
+                expect(plain.gem > 20, "the trader never looked at gems at all")
 
-            -- And the pick is untouched: the same trader brings the same mix.
-            local featured = sample()
-            expect(math.abs(featured.gem - plain.gem) < 30,
-                string.format("the board changed which item customers bring (gem %d before, %d after)",
-                    plain.gem, featured.gem))
-            scratch.shop.waiting = {}
-            scratch.shop.current = nil
+                local gem = nil
+                for _, placard in ipairs(ns.Board.Candidates()) do
+                    if placard.key == "gem" then gem = placard end
+                end
+                expect(gem, "the board did not offer gems")
+                expect(ns.Board.Chalk("gem"), "the gem line was not chalked")
+
+                -- Advertising is footfall: the wait shrinks by exactly the data value.
+                expectEqual(ns.Board.Traffic(), ns.Data.BoardTraffic,
+                    "the chalked board does not state the traffic it applies")
+                local advertised = ns.Shop.ArrivalInterval()
+                expect(advertised < normal, "the chalked board did not shorten the wait for a customer")
+                expect(math.abs(advertised - normal * ns.Data.BoardTraffic) < 0.001,
+                    "the wait was not scaled by the data value")
+
+                -- And the pick is untouched: the same trader brings the same mix.
+                local featured = sample()
+                expectEqual(featured.gem, plain.gem,
+                    string.format("the board changed which item customers bring (gem %d before, %d after)",
+                        plain.gem, featured.gem))
+                expectEqual(featured.cloth, plain.cloth, "the board changed the cloth mix")
+                scratch.shop.waiting = {}
+                scratch.shop.current = nil
+            end)
+            math.random = realRandom
+            if not ok then error(failure, 0) end
         end)
     end)
 
@@ -4445,6 +4465,40 @@ function D.Run()
         expectEqual(room.wins, 0, "junk wins survived")
         for _, entry in ipairs(room.rolls) do
             expect(entry.v >= 1, "a zero throw survived")
+        end
+    end)
+
+    test("every upgrade row can explain itself", function()
+        expect(#ns.Data.Upgrades >= 10, "the upgrade list shrank to " .. #ns.Data.Upgrades)
+        local seen = {}
+        for _, def in ipairs(ns.Data.Upgrades) do
+            expect(type(def.key) == "string" and def.key ~= "", "an upgrade has no key")
+            expect(not seen[def.key], "duplicate upgrade key " .. tostring(def.key))
+            seen[def.key] = true
+            local label = tostring(def.name)
+            expect(type(def.name) == "string" and def.name ~= "", "an upgrade has no name")
+            expect(type(def.description) == "string" and #def.description > 8,
+                "upgrade " .. label .. " has nothing to say for itself")
+            expect(type(def.fxText) == "string" and def.fxText ~= "",
+                "upgrade " .. label .. " never states its effect")
+            expect(type(def.fx) == "table" and next(def.fx) ~= nil,
+                "upgrade " .. label .. " changes nothing")
+            expect((def.maxLevel or 0) >= 1, "upgrade " .. label .. " cannot be bought")
+            local minTier = def.minTier or 1
+            expect(minTier >= 1 and minTier <= #ns.Data.Tiers,
+                "upgrade " .. label .. " asks for tier " .. minTier .. ", which does not exist")
+            -- The card prints a price at every level the player can buy, so every
+            -- one of those prices has to exist and none may go backwards.
+            local previous = 0
+            for level = 0, (def.maxLevel or 1) - 1 do
+                local cost = ns.Data.UpgradeCost(def, level)
+                expect(type(cost) == "number" and cost > 0,
+                    "upgrade " .. label .. " costs nothing at level " .. level)
+                if level > 0 then
+                    expect(cost > previous, "upgrade " .. label .. " gets cheaper at level " .. level)
+                end
+                previous = cost
+            end
         end
     end)
 

@@ -4,6 +4,16 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+- Tooltips on the whole Upgrades tab: what the tier card's five numbers mean, what the next
+  tier unlocks and what it costs against what you hold, and — for every row and its button —
+  the level, the per-level effect, the next price, and the name of the tier that opens a
+  locked upgrade.
+
+### Fixed
+- `the a-board brings buyers in without changing what they bring` was flaky (about one run in
+  twenty); it now runs on a fixed generator and compares the two samples exactly.
+
 Development continues on the `dev/2.1-back-room` branch of this fork. The parent
 repository (`kidseib/goblin-pawn-stars`) stays at 1.9.0 on its own branch and 1.8.0 on
 `main`.

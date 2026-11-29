@@ -482,3 +482,50 @@ have been walked once.
    ones — the Baron should not sound like a dockhand.
 4. Keep `tools/bench_backroom.js` and `tools/sim_backroom.js` in the loop for any further
    tab or economy work; both caught real problems that the test suite could not see.
+
+## Iteration 14 — the upgrade card explains itself, and a test that could fail on a bad morning
+
+**Why.** The shop tabs were audited for self-explanation: 8 of 11 tabs carry no tooltip at
+all, so the shop states numbers like `Appraisal 45%` and `Level 2 / 6` and then offers no way
+to find out what they mean. The Upgrades tab is the worst place for that because it is where
+money leaves the wallet: three of the five numbers on the tier card are never defined, the
+tier button states a price without what it buys, and a dark Buy button says
+`Requires tier 2` without naming the tier or saying where the player stands.
+
+**Changed.**
+- `UI/Tabs/Upgrades.lua`: three tooltips on the tier card (tier icon, the stats line, the
+  upgrade button) and one shared builder for every upgrade row and its button. The stats
+  tooltip defines storage, arrival interval, budget, appraisal and staff slots in the game's
+  own voice; the tier button tooltip lists the next tier's name, blurb, cost against current
+  credits, the storage/staff/budget/appraisal it unlocks, the rare-find change, and how many
+  credits short the player is when dark; a row tooltip states level, per-level effect, the
+  next price against credits, and — when locked — the name of the tier that opens it.
+- `Modules/Diagnostics.lua`: new test `every upgrade row can explain itself` — 10+ upgrades,
+  unique keys, a name, a description longer than a word, a stated effect, a non-empty `fx`
+  table, a buyable max level, a `minTier` that exists, and a positive, strictly rising price
+  at every level a player can buy. This is the data-side guarantee that no tooltip or row can
+  render blank (128 tests).
+
+**Fixed — a test that could fail on a bad morning.** `the a-board brings buyers in without
+changing what they bring` sampled 400 customers twice and allowed a 30-gem gap; two binomial
+samples of that size differ by 30 about 4% of the time, and this run hit it (gem 109 vs 139)
+before the change under review had touched anything. The test now installs a fixed LCG over
+`math.random`, re-seeds before each of the two samples, restores the real generator, and
+requires the two mixes to match *exactly* — so the assertion still proves the board changes
+neither the pick nor the pick's random draw count, and the suite is reproducible. Three
+consecutive full runs passed after the change.
+
+**Results.** `npm run check` OK (76 files, 25,011 lines); `npm test` 128 passed, 0 failed, UI
+smoke green (three consecutive runs).
+
+**Known issues.** Nothing here is visible to a human yet; tooltips are set through the same
+`W.Tip` used by the back room, which is exercised by UI smoke only as far as building the tab.
+The reputation tooltip on the Dashboard and the board tooltip remain hand-written and could be
+folded into the same builder later.
+
+**Next.** Inventory and Market numbers (value, demand, quality multipliers) via the same
+pattern; then Employees and Deed refusals; then Customers and History.
+
+**Workspace note for the next agent.** The chat workspace root holds an older, dirty checkout
+on `refinement-polish`; the live tree is `backroom/` on `dev/2.1-back-room`. Edit only inside
+`backroom/`.

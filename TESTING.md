@@ -1,4 +1,4 @@
-# Testing Goblin Pawn Stars 2.1.0 in-game
+# Testing Goblin Pawn Stars 2.1.1 in-game
 
 This is the live-client pass for **The Deed**. The headless suite already covers the
 economy and state math; this checklist covers what mocks cannot: real macros,
@@ -40,12 +40,19 @@ scale, and any Lua error.
     has taken, and its main button must open the Deed tab.
 13. Win at Sable's table or deeper and confirm one **Backroom** line reaches the shop
     ledger; win at the Dock and confirm it does not.
+14. Ride a pot until it passes 100,000 gc (at the Baron's table this takes about a dozen
+    wins in a row). The RIDE button must go dark and read "too big for the table", the odds
+    line must name the ceiling, and the table must say a line about not covering it. TAKE
+    must still pay the whole pot.
+15. Play twenty hands and listen for repetition: the table must not say the same line twice
+    in a row, the first sit of a session must sound like a greeting, and a third straight
+    win or a 1,000 gc pot must get its own line.
 
 ## What is proven, and what is not
 
 Proven, from a clean clone of `main` with `npm ci`, `npm run check`, `npm test` and
-`node tools/sim_30min.js` all exiting 0: the Lua 5.1 parse (76 files, 24,713 lines),
-the TOC, the **124-test headless suite** (including the four macro-journal tests), the
+`node tools/sim_30min.js` all exiting 0: the Lua 5.1 parse (76 files, 24,887 lines),
+the TOC, the **127-test headless suite** (including the four macro-journal tests), the
 UI smoke pass over every tab and overlay, and the scripted 30-minute plus 10-minute
 idle simulation. All of it runs in fengari against mocked WoW APIs.
 
@@ -60,8 +67,8 @@ keep saying so until someone reports back.
   [v2.0.0 release](https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.0.0).
   The folder layout must be
   `Interface/AddOns/GoblinPawnStars/GoblinPawnStars.toc`.
-- `/gps version` should report **2.1.0** and interface **16001**.
-- `/gps test` should report **124 passed, 0 failed**. The macro-journal tests skip
+- `/gps version` should report **2.1.1** and interface **16001**.
+- `/gps test` should report **127 passed, 0 failed**. The macro-journal tests skip
   themselves in the live client so they never touch your real macros; the journal is
   tested for real in the cold-restart pass below.
 - Run `/console scriptErrors 1` before testing.

@@ -427,3 +427,58 @@ is added that wants `{rake}` and nothing passes it, which is the exact bug that 
 
 **Known.** Variety is a human judgement: 38 lines is a lot more than 15 but only a live
 session will say whether the table still feels like it is listening after an hour.
+
+---
+
+## Iteration 13 — 2.1.1, and the audit revisited
+
+**Changed.** Version 2.1.1 across the TOC, `ns.VERSION`, `package.json` and the lockfile.
+CHANGELOG gained a 2.1.1 section covering iterations 11–12. README badges, status and counts
+moved to 127 tests / 76 files / 24,887 lines; TESTING gained steps 14 and 15 (the ride cap
+and table-talk repetition) and now runs to fifteen steps; HANDOFF and PROGRESS updated.
+
+**Tests.** `npm run check` exit 0, `npm test` 127 passed / 0 failed, UI smoke green,
+`npm run package` builds, `tools/sim_backroom.js` still reconciles at 0.
+
+---
+
+## Audit addendum — after 2.1.1
+
+The 2.1.0 audit named seven known issues. Three of them were closed here without a client:
+
+| Was | Now |
+| --- | --- |
+| Ride chain never simulated end to end | Measured at all four tables; conservation exact; ruin rates documented (iteration 11) |
+| The pool is thin: 4–6 lines per event | 38 lines, no immediate repeats, three new moments voiced (iteration 12) |
+| Ledger threshold was a judgement call | Unchanged by design, now documented with the measured save cost (iteration 9) |
+
+What is genuinely left is what a headless harness cannot answer:
+
+1. **Nothing has been rendered.** Fonts, the two die tiles under real textures, the tooltip
+   hit area, and whether the 744×508 layout survives a small UI scale are unverified.
+2. **Sound has not been heard.** `dice`, `loss` and `walk` are guarded and error-free in the
+   mock; whether they read as satisfying is a listening judgement.
+3. **The twelve in-game steps before the new ones** (pot, rides, reload-while-pending, felt
+   click, ledger) have still not been performed by a human at a keyboard.
+4. **Economy feel.** The numbers are honest and measured, but whether a 3,000 gc stake at a
+   40 ceiling is *fun* or merely steep is a playtest question.
+5. **Persistence under a real client.** Journal restore between the roll and the kill was
+   reasoned about, not constructed by hand.
+6. **A pot at exactly the cap** is covered by test but has never been seen on screen with the
+   new disabled button.
+
+**Release readiness (2.1.1).** The code side is done: 127 tests, a measured economy with zero
+unreconciled credits, bounded save growth, no polling, no unattended timers, and no path that
+touches real inventory, gold or chat. What remains is a client pass. Call it **ready for a
+beta tag on the development branch, not ready for `main`** until the fifteen TESTING steps
+have been walked once.
+
+### Next steps, re-prioritized
+
+1. Walk `TESTING.md` 1–15 in a live client at 100% and at a small UI scale; fix what only
+   shows up rendered.
+2. Decide whether the run/bigpot thresholds (3 wins, 1,000 gc) fire often enough in real play.
+3. If the table still feels quiet after an hour, add per-rung lines rather than more general
+   ones — the Baron should not sound like a dockhand.
+4. Keep `tools/bench_backroom.js` and `tools/sim_backroom.js` in the loop for any further
+   tab or economy work; both caught real problems that the test suite could not see.

@@ -1187,3 +1187,17 @@ after the room stopped writing penny hands into the shop's 250-entry ledger.
 124 headless tests (16 of them the room's), `npm run check` at exit 0 (76 files, 24,713
 lines), UI smoke green, sims clean. `DEVELOPMENT_LOG.md` carries the iteration-by-iteration
 record, the audit and the remaining in-client work.
+
+---
+
+## Iteration 14 — 2.1.1 follow-up
+
+Nothing in 2.1.1 is a new feature; it is the three unknowns the 2.1.0 audit named. The ride
+chain is measured rather than argued about (`tools/sim_backroom.js`: −8% a hand for taking,
+more for riding because the pot is restaked at 1.84×, ruin 0–1% / 25–30% / 50–65%), the
+100,000 gc house limit is on the button instead of in a chat line, and the table has 38 lines
+with a rule against repeating itself plus two tests that keep every line fillable.
+
+127 headless tests, `npm run check` exit 0 (76 files, 24,887 lines), UI smoke green, the
+economy reconciliation at 0. Still unverified: everything that needs a client — see the
+fifteen steps in `TESTING.md`.

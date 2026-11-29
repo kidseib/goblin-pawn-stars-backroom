@@ -8,6 +8,33 @@ Development continues on the `dev/2.1-back-room` branch of this fork. The parent
 repository (`kidseib/goblin-pawn-stars`) stays at 1.9.0 on its own branch and 1.8.0 on
 `main`.
 
+## [2.1.1] — 2026-11-29
+
+Three iterations of follow-up on the 2.1.0 back room, all of them aimed at things the 2.1.0
+audit listed as unknown rather than at new features.
+
+### Added
+- `tools/sim_backroom.js`: plays real hands through the real module at all four tables under
+  `take`, `ride 1`, `ride 3` and `ride all`, and reconciles the wallet from first principles.
+  Measured: taking lands on the theoretical −8% a hand; riding costs more per hand because a
+  ridden hand is played for 1.84× the stake; ruin rates are 0–1% for taking, 25–30% for
+  riding three times and 50–65% for riding everything. Conservation is exact and a ride moves
+  the wallet by zero.
+- `Backroom.CanRide()` and `Backroom.RideCap()`: the room now exposes its 100,000 gc house
+  limit, and the RIDE button says "too big for the table" and goes dark instead of refusing
+  in chat.
+- Ten new voices for the table: greeting, run, bigpot, sitout and cap, with the pools grown
+  from 15 lines to 38 and a picker that never repeats the previous line.
+
+### Fixed
+- The RIDE button stayed enabled for a pot past the house limit, then answered with a chat
+  line. It now matches what the table will actually do.
+- `open` lines that name the stake now receive it, so the table cannot say `{stake}`.
+
+### Changed
+- 127 headless tests (three new: the capped pot, the no-repeat rule, and every line filling
+  from the variables the table supplies), `npm run check` at exit 0 (76 files, 24,887 lines).
+
 ## [2.1.0] — 2026-11-28
 
 Ten iterations of polish on the 2.0.0 merge. The back room stops being a side room with

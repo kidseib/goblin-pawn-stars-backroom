@@ -77,7 +77,7 @@ ns.UI.Tabs.inventory = {
         ui.scroll = scroll
         ui.content = content
 
-        ui.empty = W.Text(listPanel, "The shelves are bare. Loot something in the world and it will appear here.",
+        ui.empty = W.Text(listPanel, "The shelves are bare. Loot something in the world, or buy a bulk lot from the Wholesaler, and it will appear here.",
             12, T.colors.dim)
         ui.empty:SetPoint("CENTER", 0, 0)
         ui.empty:SetPoint("LEFT", 20, 0)

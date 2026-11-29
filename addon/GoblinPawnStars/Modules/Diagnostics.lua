@@ -4480,6 +4480,20 @@ function D.Run()
         end
     end)
 
+    test("an empty shelf spawns nobody, which is why the queue has to say so", function()
+        withScratch(function(scratch)
+            scratch.inventory = {}
+            scratch.shop.waiting = {}
+            scratch.shop.current = nil
+        end, function()
+            expectEqual(ns.Inventory.Count(), 0, "the scratch shelf was not empty")
+            local customer, reason = ns.Customers.TrySpawn()
+            expectEqual(customer, nil, "a customer arrived with nothing on the shelves")
+            expect(reason and tostring(reason):find("stock") ~= nil,
+                "the refusal did not mention stock: " .. tostring(reason))
+        end)
+    end)
+
     test("every upgrade row can explain itself", function()
         expect(#ns.Data.Upgrades >= 10, "the upgrade list shrank to " .. #ns.Data.Upgrades)
         local seen = {}

@@ -682,3 +682,28 @@ credits are not the player's gold.
 
 **Next.** Empty states that tell the truth: the queue says a customer will wander in even when
 the shelves are empty and nothing can spawn.
+
+## Iteration 20 — empty states that tell the truth
+
+**Why.** With nothing on the shelves the spawner refuses every arrival (`TrySpawn` returns
+"no stock"), yet the Customers tab said "No customers waiting. One will wander in soon.", the
+dashboard's counter toast said the same, and the Inventory empty state named only looting. Three
+places a new player meets first, three statements contradicted by the code one call away.
+
+**Changed.**
+- `UI/Tabs/Customers.lua`: the empty queue now reads "The shelves are bare, so nobody is coming
+  in. Stock something — loot, or the Wholesaler — and they will start arriving." whenever
+  `Inventory.Count()` is zero, and keeps the friendly line otherwise.
+- `UI/Tabs/Dashboard.lua`: the counter button's toast makes the same distinction.
+- `UI/Tabs/Inventory.lua`: the empty state names the Wholesaler as the paid alternative to loot.
+- `Modules/Diagnostics.lua`: new test proving the rule the copy now states — an empty shelf
+  spawns nobody and the refusal mentions stock (129 tests).
+
+**Results.** `npm run check` OK (76 files); `npm test` 129 passed, 0 failed, UI smoke green.
+
+**Known issues.** The Customers tab's empty queue text is set during `Refresh`; a refresh that
+happens while the stock is being added elsewhere is enough to correct it, and the UI refreshes on
+every sale, spawn and tab switch, so no timer was added.
+
+**Next.** Settings is the last tab where a label has to carry all the meaning; then a performance
+pass and the 2.2.0 release paperwork.

@@ -418,6 +418,17 @@ ns.UI.Tabs.customers = {
                 ui.requestBar:SetValue(requestDef and requestDef.fulfilled and 1 or 0, 1)
             end
 
+            -- An empty queue used to promise a customer while the shelves were
+            -- bare, which is the one state the spawner refuses outright. The
+            -- empty-state copy now states the actual rule.
+            if #ns.Customers.Waiting() == 0 then
+                if ns.Inventory.Count() == 0 then
+                    ui.emptyQueue:SetText("The shelves are bare, so nobody is coming in. Stock something — loot, or the Wholesaler — and they will start arriving.")
+                else
+                    ui.emptyQueue:SetText("No customers waiting. One will wander in soon.")
+                end
+            end
+
             local pending = ns.Encounters.Pending()
             if pending then
                 ui.eventText:SetText("|cffffd700" .. (pending.title or "Something") .. "|r — " ..

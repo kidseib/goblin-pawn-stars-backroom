@@ -16,6 +16,10 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 - The diagnostics runner resets the macro list, macro cap and scratch save around every test,
   so one failing test can no longer cascade into twenty.
 
+### Fixed
+- Empty states no longer promise customers while the shelves are bare: the queue, the dashboard
+  toast and the inventory empty state now state the real rule and name the Wholesaler.
+
 ### Changed
 - Dashboard tiles define themselves: credits (with the explicit promise that shop credits never
   touch gold or bags), sales and best sale.

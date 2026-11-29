@@ -268,7 +268,11 @@ ns.UI.Tabs.dashboard = {
             elseif #ns.Customers.Waiting() > 0 then
                 ns.UI.StartNegotiation(1)
             else
-                ns.UI.Toast("No customer is waiting. They will wander in soon.")
+                if ns.Inventory.Count() == 0 then
+                    ns.UI.Toast("The shelves are empty, so nobody is coming in. Stock something first.")
+                else
+                    ns.UI.Toast("No customer is waiting. They will wander in soon.")
+                end
             end
         end, "primary")
         counterButton:SetPoint("TOPLEFT", 0, -386)

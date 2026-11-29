@@ -86,10 +86,31 @@ local function announceSession()
         ns.Inventory.Count(), ns.Inventory.Capacity()))
 end
 
+-- What changed in this build, in one line. The save already records the version
+-- that was last logged in with, so the comparison needs nothing new, and the
+-- login below overwrites it immediately: the line can fire on the first login
+-- after an update and never again for that version.
+local CHANGE_NOTES = {
+    ["2.8.0"] = "the room says what it thinks of you, and the ledger marks the week",
+}
+
+function C.UpgradeNote(db)
+    if type(db) ~= "table" then return nil end
+    local previous = db.lastSession and db.lastSession.version
+    if type(previous) ~= "string" or previous == "" then return nil end
+    if previous == ns.VERSION then return nil end
+    local line = string.format("|cff7bd66bUpdated|r · v%s → v%s", previous, ns.VERSION)
+    local note = CHANGE_NOTES[ns.VERSION]
+    if note then line = line .. " · " .. note end
+    return line
+end
+
 C.events = ns.Compat.EventFrame({
     PLAYER_LOGIN = function()
         local db = DB.Get()
+        local upgrade = C.UpgradeNote(db)
         db.lastSession = { login = ns.Util.now(), version = ns.VERSION }
+        if upgrade then ns.Print(upgrade) end
         local firstVisit = (db.stats.sales or 0) == 0
         local delay = ns.Shop.ArrivalInterval() * (firstVisit and 0.28 or 0.5)
         db.shop.nextArrival = math.max(16, delay)

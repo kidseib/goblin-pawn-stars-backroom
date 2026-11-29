@@ -160,8 +160,17 @@ ns.UI.Tabs.history = {
             local label = W.Text(chip, "", 9, T.colors.muted)
             label:SetPoint("LEFT", 6, 0)
             label:SetWidth(90)
+            -- The week boundary is a texture on the chip, not a new frame or a
+            -- column: nothing moves, and a strip with no boundary in it looks
+            -- exactly as it did before.
+            local mark = chip:CreateTexture(nil, "ARTWORK")
+            mark:SetSize(2, 16)
+            mark:SetPoint("LEFT", 0, 0)
+            T.Fill(mark, 0.94, 0.78, 0.33, 0.85)
+            mark:Hide()
             chip.bg = bg
             chip.label = label
+            chip.mark = mark
             chip.dayRow = nil
             W.Tip(chip, function()
                 local day = chip.dayRow
@@ -174,6 +183,10 @@ ns.UI.Tabs.history = {
                         day.net >= 0 and "+" or "", U.comma(day.net)),
                         day.net >= 0 and 0.37 or 0.82, day.net >= 0 and 0.84 or 0.42, 0.31 },
                 }
+                if day.weekStart then
+                    lines[#lines + 1] = { "Starts a new week in the ledger.",
+                        0.94, 0.78, 0.33 }
+                end
                 lines[#lines + 1] = { "Seven newest days with entries; the By day view pages "
                     .. "the rest.", 0.62, 0.58, 0.47 }
                 return lines
@@ -433,6 +446,7 @@ ns.UI.Tabs.history = {
                         local stamp = tostring(day.day)
                         if #stamp >= 10 then stamp = stamp:sub(6) end
                         chip.label:SetText(stamp .. "  " .. (day.net >= 0 and "+" or "") .. U.comma(day.net))
+                        chip.mark:SetShown(day.weekStart and true or false)
                         local positive = day.net >= 0
                         chip.label:SetTextColor(positive and T.colors.green[1] or T.colors.red[1],
                             positive and T.colors.green[2] or T.colors.red[2],

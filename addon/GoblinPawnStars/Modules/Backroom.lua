@@ -459,6 +459,15 @@ function B.Standing(hands)
     }
 end
 
+--- Which spoken pool the felt should use for this shop. A table that knows you
+-- says so instead of reading the same sit-down line to everybody; the rank is
+-- the standing that is already derived, never a stored one.
+function B.OpeningKey(firstSit)
+    local standing = B.Standing()
+    if standing.index >= 2 then return "regard" .. standing.index end
+    return firstSit and "greeting" or "open"
+end
+
 -- What each rung makes of a player, in the room's own voice. The thresholds are
 -- standing ranks (`STANDING`), not hand counts, so a table's reading of you moves
 -- the moment the header does. Rung one sits with anyone who can pay, which is the

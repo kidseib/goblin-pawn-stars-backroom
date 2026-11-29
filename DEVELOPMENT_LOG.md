@@ -1414,3 +1414,67 @@ loud for a repeated event, is untested by ear. `TESTING.md` step 23 now covers t
 3. The seven-day strip's week boundary marker.
 4. A "what changed" line in the welcome frame for returning players, driven by `ns.VERSION`.
 5. Standing gating a table's *greeting* rather than its access — only after 1 and 2.
+
+## Iteration 41 — the room, the week, and a release path that cannot be skipped
+
+**Why.** The log's top three queued items were all "the addon knows something it does not say": the
+room's regard only appeared in tooltips, the ledger's strip had no sense of a week, and a returning
+player was never told the build had changed. Underneath them sat the release problem this session was
+told to fix first: tags pushed with the workflow token never fired the tag-triggered `release.yml`, so
+green commits could exist with no downloadable release.
+
+**Changed.**
+- `Data/Backroom.lua`: four `regardN` pools (one per standing rank from 2 up), spoken rather than
+  shown, and deliberately table-agnostic because the greeting is spoken wherever the player sits.
+- `Modules/Backroom.lua`: `B.OpeningKey(firstSit)` returns `greeting`/`open` for a stranger and
+  `regard2..5` for a shop the room already knows, from the same derived `B.Standing()`. Nothing stored.
+- `UI/Tabs/Backroom.lua`: the sit-down line asks `OpeningKey` instead of hard-coding the two stranger
+  pools.
+- `Modules/History.lua`: `H.WeekOf(day)` derives a week from the stored `YYYY-MM-DD` key (days since
+  the epoch, split into sevens, Hinnant's civil-date arithmetic), and `H.WeekStrip` sets `weekStart` on
+  the row where the week differs from the older row beside it. No new saved field, no second calendar.
+- `UI/Tabs/History.lua`: a 2 px gold texture on the marked chip and one extra tooltip line. Nothing
+  moves: a strip with no boundary in it renders exactly as before.
+- `Modules/Clock.lua`: `CHANGE_NOTES` and `C.UpgradeNote(db)` build the one line a returning player
+  sees, from `db.lastSession.version` (already saved) against `ns.VERSION`; `PLAYER_LOGIN` prints it
+  and then overwrites `lastSession`, which is what makes it once-per-version by construction.
+- **Release pipeline:** new `.github/workflows/release-dev.yml` — on every push to
+  `dev/2.1-back-room` (and on dispatch) it validates, packages, checks the ZIP's single root and TOC,
+  skips docs-only pushes, bumps the patch itself with `tools/bump_version.js` when the addon changed
+  under a version that is already released, tags a version that does not exist yet, and publishes a
+  non-draft prerelease with the ZIP and its checksum. `tools/release_notes.js` takes the notes from
+  CHANGELOG.md and refuses to write notes for a version the TOC does not carry. `tools/bump_version.js`
+  updates TOC, `ns.VERSION` and `package.json` and fails if the three ever disagree.
+
+**Bugs fixed in this pass.** The three new headless tests failed first: `expectTrue` does not exist in
+this harness (`expect` does), the version-line test compared against the version currently shipping
+(so it could never be an "update"), and the week test assumed any seven days cross a boundary — seven
+aligned days are exactly one week, so the fixture now spans ten days to put a turn inside the strip.
+The smoke attempt also asserted the felt was *not* sitting after a sit; it now asserts it is.
+
+**Results.** `npm run check` exit 0 (76 files, 27,256 lines, TOC 76 files listed); `npm test`
+**148 passed, 0 failed**; UI smoke green including the new `the week marker on the ledger strip` and
+`the table says what it thinks of a regular`; slowest tab refresh 2.93 ms; `bench: PASS - 20.8 us/call,
+1.25 ms per 60 rows`. ZIP `dist/GoblinPawnStars-2.8.0.zip` has a single `GoblinPawnStars/` root and a
+TOC reading `## Version: 2.8.0`.
+
+**Not verified.** No client: the regard lines have never been heard, the 2 px mark has never been
+seen at 80 % or 100 % scale, and the update line has never been read in a chat frame. `TESTING.md`
+step 24 covers all three.
+
+## Release pipeline audit (2.8.0)
+
+- **What was wrong.** `release.yml` fires on `push: tags: v*`. Tags pushed by a workflow's
+  `GITHUB_TOKEN` do not start workflows, and this repository has no git credentials for an agent, so
+  every iteration had to bridge its commit through a throwaway `ci/*` branch and then publish from
+  inside that job. That worked, but it meant the release existed only if the agent remembered the
+  second half, and a plain `git push` of a tag by a token would silently produce no release.
+- **What runs now.** `release-dev.yml` triggers on the development branch itself, so the commit that
+  carries the change also carries the release. It is idempotent (`gh release view` before creating,
+  `git rev-parse` before tagging), refuses to overwrite a release, and bumps the patch when a version
+  is reused instead of publishing a second release for the same tag.
+- **Trigger verification, honestly.** This agent cannot push to `dev/2.1-back-room` with a token that
+  would fire `push` workflows, so 2.8.0 was published by *dispatching* `release-dev.yml` on the branch
+  head; the run log and the resulting release are the evidence. The `push` trigger is the same job, but
+  it has not been exercised by a push from a human account yet — the first such push is the real test,
+  and `DEVELOPMENT_LOG.md` will record it.

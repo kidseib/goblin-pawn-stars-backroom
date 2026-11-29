@@ -262,7 +262,7 @@ ns.UI.Tabs.backroom = {
             if ns.Sound then ns.Sound.Play("dice") end
             if rung then
                 local firstSit = (tonumber(ns.Backroom.Record().hands) or 0) <= 1
-                ui.lastLine = ns.Backroom.Line(firstSit and "greeting" or "open",
+                ui.lastLine = ns.Backroom.Line(ns.Backroom.OpeningKey(firstSit),
                     { name = rung.name, stake = U.comma(rung.stake) })
                 if ns.UI and ns.UI.Toast then ns.UI.Toast(ui.lastLine) end
             end

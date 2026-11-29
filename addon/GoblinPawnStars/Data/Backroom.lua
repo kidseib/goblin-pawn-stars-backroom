@@ -142,6 +142,29 @@ ns.Data.Backroom = {
             "You take your coin back before the first throw. {name} does not object.",
             "\"Smarter than most,\" {name} says, and means it.",
         },
+        -- What the table says to a shop it already knows. One pool per standing
+        -- rank (see STANDING in Modules/Backroom.lua), and none of them name a
+        -- table: the greeting is spoken wherever the player sits down.
+        regard2 = {
+            "The room has seen you before. Somebody has already pulled out a chair.",
+            "\"Back again,\" the dealer says. It is not a question.",
+            "You are not a stranger here any more, and nobody says so out loud.",
+        },
+        regard3 = {
+            "One of the runners nods at you before you reach the felt. That is new.",
+            "\"Your usual table,\" the dealer says, and means the one with the worst lamp.",
+            "Somebody has already put your coin down for you. Nobody mentions it.",
+        },
+        regard4 = {
+            "The room goes a little quieter when you sit down. Not much. Enough.",
+            "\"They know your name upstairs,\" the dealer says. \"That is not always good.\"",
+            "A chair is pulled out before you ask. Nobody is surprised you came.",
+        },
+        regard5 = {
+            "Every table in the room knows what you are. The dice still do not care.",
+            "\"Sit wherever,\" the dealer says. \"It is all your felt eventually.\"",
+            "The room watches you stack the coin, and nobody offers to help.",
+        },
         locked = {
             "The door behind the curtain is locked until the ledger is settled.",
         },

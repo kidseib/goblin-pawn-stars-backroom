@@ -6,6 +6,38 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.8.0] — 2026-11-29
+
+### Added
+- **The room says what it thinks of you.** Sitting down now uses a standing-aware line instead of
+  reading every shop the stranger's greeting: a face at the table hears "Back again", a regular hears
+  the runners nod, a name the house knows hears the room go quiet, and the room's problem hears that
+  every table knows what it is. Four new pools in `Data/Backroom.lua`, chosen by `Backroom.OpeningKey`
+  from the same derived standing the header shows — no stored rank, no new field.
+- **The ledger marks where the week turns.** The seven-day strip draws a 2 px gold mark on the day a
+  new week begins. The week comes from the stored `YYYY-MM-DD` day key itself (days since the epoch,
+  split into sevens), so there is no second calendar to drift and no new saved field; a strip with no
+  boundary in it looks exactly as it did before.
+- **A new build says so, once.** On the first login after an update, the chat gets one line —
+  "Updated · v2.7.0 → v2.8.0 · the room says what it thinks of you, and the ledger marks the week" —
+  built from the version the save already records and overwritten by the same login, so it can never
+  fire twice for one version and never fires on a fresh install.
+
+### Changed
+- **Releases are published by the branch, not by a tag.** `release-dev.yml` validates every push to
+  `dev/2.1-back-room`, packages the ZIP, bumps the patch itself when the addon changed under a version
+  that is already out, tags a unique version and publishes a non-draft prerelease with the ZIP and its
+  checksum. A tag pushed with the workflow token never fired the tag-triggered workflow; this path
+  does not depend on it. Docs-only pushes release nothing, and an existing release is never rewritten.
+
+### Verified
+- `npm run check` exit 0 (76 files, 27,256 lines); `npm test` **148 passed, 0 failed**; UI smoke green
+  including `the week marker on the ledger strip` and `the table says what it thinks of a regular`;
+  slowest tab refresh 2.93 ms; `bench: PASS - 20.8 us/call, 1.25 ms per 60 rows`.
+- New headless tests: `the table speaks to your rank`, `the strip marks where the week turns`,
+  `the update line fires once per version`.
+
+
 ## [2.7.0] — 2026-11-29
 
 ### Added

@@ -377,3 +377,17 @@ the standing line in the header changes.
 
 Then play a hand from the felt button (not `/gps`) and check the chat frame and the tab: no Lua error,
 and the dealer's line under the room text must still be there after the hand.
+
+## 24. The room, the week and the update line
+
+Sit down in the back room at each standing rank (four hands, fifteen, forty, a hundred) and listen to
+what is said before the throw. A stranger gets the old sit-down line; a face at the table gets "Back
+again"; a regular gets the runners nodding; a name the house knows gets the room going quiet; the
+room's problem gets "Sit wherever". No line may name a table other than the one you sat at.
+
+Open the ledger, switch to By day, and look at the seven-day strip: the day a new week begins carries
+a thin gold mark on its left edge, and no other day does. Hover that day: the tooltip says "Starts a
+new week in the ledger." Reload with a strip that spans no boundary and no mark appears.
+
+Update from an older build and log in: the chat shows one line, "Updated · vX → vY · ...", once. Type
+`/reload` and log out and back in: it must not appear again for the same version.

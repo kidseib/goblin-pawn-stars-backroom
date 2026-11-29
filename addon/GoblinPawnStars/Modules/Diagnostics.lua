@@ -4006,6 +4006,121 @@ function D.Run()
         if not ok then error(err, 0) end
     end)
 
+    -- Iteration 41: the room speaks to the standing it already computed, so a
+    -- regular is not read the stranger's line.
+    test("the table speaks to your rank", function()
+        withScratch(function(scratch)
+            scratch.backroom = scratch.backroom or {}
+            scratch.backroom.wins = 0
+            scratch.backroom.losses = 0
+        end, function(scratch)
+            expectEqual(ns.Backroom.OpeningKey(true), "greeting",
+                "a stranger lost the first-sit greeting")
+            expectEqual(ns.Backroom.OpeningKey(false), "open",
+                "a stranger lost the sit-down line")
+
+            local cases = {
+                { 6, "regard2", "a face at the table" },
+                { 20, "regard3", "a regular" },
+                { 50, "regard4", "a name the house knows" },
+                { 120, "regard5", "the room's problem" },
+            }
+            for _, case in ipairs(cases) do
+                scratch.backroom.wins = case[1]
+                scratch.backroom.losses = 0
+                expectEqual(ns.Backroom.Standing().rank, case[3],
+                    "the case does not sit at " .. case[2])
+                expectEqual(ns.Backroom.OpeningKey(false), case[2],
+                    "the table does not speak to " .. case[3])
+                local pool = ns.Data.Backroom.lines[case[2]]
+                expect(type(pool) == "table" and #pool >= 2,
+                    case[2] .. " has no lines to speak")
+                local line = ns.Backroom.Line(case[2])
+                expect(line ~= "", case[2] .. " said nothing")
+                expectEqual(line:find("{", 1, true), nil,
+                    case[2] .. " was handed a placeholder it cannot fill")
+                local known
+                for _, candidate in ipairs(pool) do
+                    if ns.Util.fill(candidate, {}) == line then known = true end
+                end
+                expect(known, case[2] .. " invented a line: " .. tostring(line))
+            end
+        end)
+    end)
+
+    -- Iteration 41: the week a day belongs to is a fact about its stored key, and
+    -- the strip marks the turn without any new saved field.
+    test("the strip marks where the week turns", function()
+        withScratch(nil, function(scratch)
+            scratch.historyRollup = {}
+            -- Ten days so the seven-day strip (05–11) has a week turn inside it.
+            for index = 2, 11 do
+                scratch.historyRollup[string.format("2026-06-%02d", index)] = {
+                    count = 1, net = index, sale = 1,
+                }
+            end
+
+            local strip = ns.History.WeekStrip("all")
+            expectEqual(#strip, 7, "the strip is not seven days")
+
+            local marks = 0
+            for index, row in ipairs(strip) do
+                local older = strip[index + 1]
+                expect(ns.History.WeekOf(row.day) ~= nil,
+                    "a stored day has no week: " .. tostring(row.day))
+                if row.weekStart then marks = marks + 1 end
+                if older then
+                    expectEqual(row.weekStart and true or false,
+                        ns.History.WeekOf(row.day) ~= ns.History.WeekOf(older.day),
+                        "the mark disagrees with the dates at " .. tostring(row.day))
+                else
+                    expectEqual(row.weekStart, nil,
+                        "the oldest strip row claims a boundary it cannot see")
+                end
+            end
+            -- Seven consecutive days cross exactly one week boundary.
+            expectEqual(marks, 1, "the strip marked " .. marks .. " boundaries in the week it spans")
+
+            -- The mark is stable: asking twice cannot move it.
+            local again = ns.History.WeekStrip("all")
+            for index, row in ipairs(again) do
+                expectEqual(row.weekStart and true or false, strip[index].weekStart and true or false,
+                    "the mark moved between reads")
+            end
+
+            -- Anything that is not a stored date has no week at all.
+            expectEqual(ns.History.WeekOf("garbage"), nil, "a bad key got a week")
+            expectEqual(ns.History.WeekOf(nil), nil, "nil got a week")
+            expectEqual(ns.History.WeekOf("2026-6-1"), nil, "a loose date got a week")
+        end)
+    end)
+
+    -- Iteration 41: a new build says so once, from the version the save already
+    -- carries, and cannot repeat because the login writes the new one down.
+    test("the update line fires once per version", function()
+        expect(type(ns.Clock and ns.Clock.UpgradeNote) == "function",
+            "the clock cannot say what changed")
+        withScratch(function(scratch)
+            scratch.lastSession = { version = "0.9.9", login = 1 }
+        end, function(scratch)
+            local line = ns.Clock.UpgradeNote(scratch)
+            expect(type(line) == "string", "an update from 0.9.9 said nothing")
+            expect(line:find("0.9.9", 1, true) ~= nil, "the line forgot the old version")
+            expect(line:find(ns.VERSION, 1, true) ~= nil, "the line forgot the new version")
+
+            -- What the login does next, and why it cannot fire twice.
+            scratch.lastSession.version = ns.VERSION
+            expectEqual(ns.Clock.UpgradeNote(scratch), nil, "the update line repeated")
+
+            scratch.lastSession = nil
+            expectEqual(ns.Clock.UpgradeNote(scratch), nil, "a fresh install was told it updated")
+
+            scratch.lastSession = { version = ns.VERSION }
+            expectEqual(ns.Clock.UpgradeNote(scratch), nil, "the same version was announced")
+            expectEqual(ns.Clock.UpgradeNote("not a save"), nil, "a non-table got a line")
+        end)
+    end)
+
     -- Iteration 33: the seven-day strip must be the day view's own first page, not
     -- a second calculation that can drift from it.
     test("the seven-day strip is the first page of days", function()

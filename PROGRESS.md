@@ -1350,3 +1350,25 @@ client without the kit falls back to the achievement and menu opens, then to sil
 145 headless tests, `npm run check` exit 0 (76 files, 27,039 lines), UI smoke green with the cue list
 asserted inside the rank-change attempt, slowest tab refresh 1.92 ms, `bench: PASS - 13.3 us/call,
 0.80 ms per 60 rows`. Nothing rendered: `TESTING.md` steps 1–23 remain the gate.
+
+## Unreleased — the room, the week and the pipeline
+
+Three small things the log had queued, and one larger thing the releases needed.
+
+The room now speaks to your standing: `Backroom.OpeningKey` picks a regard pool from the same derived
+rank the header shows, so a regular is not read the stranger's line, and no table is named because the
+greeting is spoken wherever you sit. The ledger's seven-day strip draws a 2 px mark on the day a new
+week begins, computed from the stored day key itself, so there is no second calendar and no new field.
+A new build says one line about itself on the first login after an update, from the version the save
+already records — and the login overwrites it, so it cannot repeat.
+
+Under all of it, the release path changed. Tags pushed with the workflow token never fired the
+tag-triggered workflow, which is exactly how green commits could sit without a downloadable release.
+`release-dev.yml` now runs on every push to the development branch: it validates, packages, checks the
+ZIP's single root and TOC, bumps the patch itself when the addon changed under an already-released
+version, tags a unique version and publishes a non-draft prerelease with the ZIP and its checksum.
+Docs-only pushes release nothing and existing releases are never rewritten.
+
+148 headless tests, `npm run check` exit 0 (76 files, 27,256 lines), UI smoke green including the new
+week-marker and standing-voice attempts, slowest tab refresh 2.93 ms, `bench: PASS - 20.8 us/call,
+1.25 ms per 60 rows`. Nothing rendered: `TESTING.md` steps 1–24 remain the gate.

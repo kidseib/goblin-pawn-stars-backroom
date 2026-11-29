@@ -1600,6 +1600,75 @@ function __smoke()
         if not ok then error(err) end
     end)
 
+    attempt("the week marker on the ledger strip", function()
+        local previous = __NS.db
+        local db = __NS.DB.Scratch()
+        __NS.db = db
+        local passed, problem = pcall(function()
+            db.history = {}
+            db.historyRollup = {}
+            for index = 2, 11 do
+                db.historyRollup[string.format("2026-06-%02d", index)] = {
+                    count = 1, net = index, sale = 1,
+                }
+            end
+            __NS.UI.ShowTab("history")
+            local api = __NS.UI.Tabs.history.api
+            assert(api and api.strip and api.strip.chips, "the history tab has no strip")
+            api.mode = "day"
+            api.page = 1
+            api.Refresh()
+            local marks, rows = 0, 0
+            for index, chip in ipairs(api.strip.chips) do
+                assert(chip.mark, "a strip chip has no week marker")
+                if chip.dayRow then rows = rows + 1 end
+                local expected = (chip.dayRow and chip.dayRow.weekStart) and true or false
+                assert(chip.mark:IsShown() == expected,
+                    "chip " .. index .. " shows the wrong week mark")
+                if expected then marks = marks + 1 end
+            end
+            assert(marks == 1, string.format(
+                "the strip marked %d week boundaries across the week it spans (rows %d of %d)",
+                marks, rows, #api.strip.chips))
+            api.mode = "entry"
+            api.Refresh()
+        end)
+        __NS.db = previous
+        if not passed then error(problem, 0) end
+    end)
+
+    attempt("the table says what it thinks of a regular", function()
+        local previous = __NS.db
+        local db = __NS.DB.Scratch()
+        db.credits = 20000
+        db.tier = 2
+        db.campaign.paid = 2
+        db.backroom = db.backroom or {}
+        db.backroom.wins = 20
+        db.backroom.losses = 0
+        __NS.db = db
+        local passed, problem = pcall(function()
+            __NS.UI.ShowTab("backroom")
+            local api = __NS.UI.Tabs.backroom.api
+            api.selected = 1
+            api.Refresh()
+            local heard = {}
+            local realToast = __NS.UI.Toast
+            __NS.UI.Toast = function(message) heard[#heard + 1] = tostring(message) end
+            api.rollButton:GetScript("OnClick")(api.rollButton)
+            __NS.UI.Toast = realToast
+            assert(__NS.Backroom.Sitting() ~= nil, "the press did not sit down")
+            local said = heard[1]
+            assert(type(said) == "string" and said ~= "", "sitting down said nothing")
+            local pool = __NS.Data.Backroom.lines.regard3
+            local known = false
+            for _, line in ipairs(pool) do if line == said then known = true end end
+            assert(known, "a regular was read the stranger's line: " .. tostring(said))
+        end)
+        __NS.db = previous
+        if not passed then error(problem, 0) end
+    end)
+
     attempt("toast", function() __NS.UI.Toast("hello from the smoke test") end)
     attempt("minimap update", function()
         __NS.DB.Get().settings.minimap = false

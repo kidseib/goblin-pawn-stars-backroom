@@ -202,8 +202,43 @@ end
 -- Seven days at a glance: the same rows the day view pages, newest first. There is
 -- no second store and no second rule: a strip that disagreed with the page below it
 -- would be worse than no strip.
+-- Day keys are stored as YYYY-MM-DD, so the week a day belongs to is a fact
+-- about the key, not a new field: days since the epoch, split into sevens. The
+-- strip can then mark where one week ends and the next begins without keeping a
+-- second calendar that could drift from the ledger.
+local function dayNumber(year, month, day)
+    if month <= 2 then year = year - 1 end
+    local era = math.floor(year / 400)
+    local yearOfEra = year - era * 400
+    local monthShift = (month + 9) % 12
+    local dayOfYear = math.floor((153 * monthShift + 2) / 5) + day - 1
+    local dayOfEra = yearOfEra * 365 + math.floor(yearOfEra / 4)
+        - math.floor(yearOfEra / 100) + dayOfYear
+    return era * 146097 + dayOfEra - 719468
+end
+
+--- Which week a stored day key falls in. Nil for anything that is not a date.
+function H.WeekOf(day)
+    if type(day) ~= "string" then return nil end
+    local year, month, date = day:match("^(%d%d%d%d)%-(%d%d)%-(%d%d)$")
+    if not year then return nil end
+    return math.floor(dayNumber(tonumber(year), tonumber(month), tonumber(date)) / 7)
+end
+
+-- The strip is the first page of days plus where the week turns inside it. A row
+-- is marked when its week differs from the row below (older) one; the oldest row
+-- in the strip has no older neighbour to compare with, so it is never marked.
 function H.WeekStrip(kind)
-    return H.DayPage(kind, 7, 0)
+    local rows = H.DayPage(kind, 7, 0)
+    local previous
+    for index = #rows, 1, -1 do
+        local week = H.WeekOf(rows[index].day)
+        if week then
+            rows[index].weekStart = (previous ~= nil and week ~= previous) or nil
+            previous = week
+        end
+    end
+    return rows
 end
 
 function H.Days(limit)

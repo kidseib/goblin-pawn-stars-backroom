@@ -32,8 +32,6 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 - Empty ledger filters explain themselves: "No sales yet" says when a sale is logged, the
   purchases line names the market and the wholesaler, and the achievements line points at the
   tab that holds the list.
-
-### Added
 - A tenth archetype: the **Back-Room Regular**. A card sharp who watched the deathroll table,
   buys blades and armour, pays like someone who just won a pot, and talks about the back room
   on the shop floor. Tier two and up, so the tie only appears once the back room exists.
@@ -42,8 +40,6 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   and achievements happened. The lifetime tooltip prints the last three days, so "what did I
   make yesterday" no longer depends on how much detail the save can carry. Ninety days of
   totals are kept; past that the oldest day goes.
-
-### Fixed
 - Dismissing a waiting customer no longer writes "got tired of waiting and left" in the
   visitor log. A wave-off is the shopkeeper's decision and now reads as one; only a customer
   who actually ran out of patience is described that way.

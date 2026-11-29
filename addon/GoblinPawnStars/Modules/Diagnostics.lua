@@ -4242,6 +4242,109 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 45: the update card in UI/WelcomeFrame.lua kept its own WHATS_NEW
+    -- table, which stopped at 1.7.5, so every build after that showed the same
+    -- "Polish, fixes and a smoother first ten minutes." The note now lives in
+    -- Data/Changelog.lua and both surfaces read it through Modules/Changelog.lua.
+    local function changelogVersions()
+        local versions = {}
+        for version in pairs(ns.Data.Changelog or {}) do versions[#versions + 1] = version end
+        table.sort(versions, function(a, b) return ns.Changelog.Compare(a, b) < 0 end)
+        return versions
+    end
+
+    test("the changelog is one table behind both surfaces", function()
+        expect(type(ns.Changelog) == "table", "there is no changelog module")
+        expect(type(ns.Changelog.Line) == "function", "the changelog cannot answer with a line")
+        expect(type(ns.Changelog.Bullets) == "function", "the changelog cannot answer with bullets")
+        expect(type(ns.Changelog.Newest) == "function", "the changelog cannot name its newest note")
+        local newest = ns.Changelog.Newest()
+        expect(type(newest) == "table", "the changelog is empty")
+        expectEqual(newest.version, ns.VERSION, "this build has no note of its own")
+
+        local line = ns.Changelog.Line(ns.VERSION)
+        expect(type(line) == "string" and #line > 0, "this build has no one-line note")
+        expect(#line <= 120, "the login line is " .. #line .. " characters and will wrap")
+
+        local bullets = ns.Changelog.Bullets(ns.VERSION)
+        expect(type(bullets) == "table" and #bullets >= 2, "this build lists fewer than two changes")
+        expect(#bullets <= 4, "the card has four rows and this build lists " .. #bullets)
+
+        local total = 0
+        for _, version in ipairs(changelogVersions()) do
+            local entry = ns.Data.Changelog[version]
+            expect(type(entry.line) == "string" and #entry.line > 0, version .. " has no one-line note")
+            expect(#entry.line <= 120, version .. " has a login line that will wrap")
+            local pool = entry.bullets
+            expect(type(pool) == "table", version .. " has no bullets")
+            expect(#pool >= 2 and #pool <= 4, version .. " lists " .. #pool .. " changes")
+            local seen = {}
+            for _, bullet in ipairs(pool) do
+                expect(type(bullet) == "string" and #bullet > 0, version .. " has an empty bullet")
+                expect(#bullet <= 110, version .. " has a bullet that will wrap: " .. #bullet)
+                expect(not bullet:find("  ", 1, true), version .. " has a double space")
+                expect(not bullet:find(" $", 1, true), version .. " has a trailing space")
+                expect(not seen[bullet], version .. " repeats a bullet")
+                seen[bullet] = true
+                total = total + 1
+            end
+        end
+        expect(total >= 8, "the changelog only carries " .. total .. " changes")
+    end)
+
+    test("the login line and the update card say the same thing", function()
+        withScratch(function(scratch)
+            scratch.credits = 500
+            scratch.lastSession = { version = "2.11.0", login = 1 }
+        end, function(scratch)
+            local upgrade = ns.Clock.UpgradeNote(scratch)
+            expect(type(upgrade) == "string", "coming from 2.11.0 produced no update line")
+            expect(upgrade:find("Updated", 1, true) ~= nil, "the update line lost its heading")
+            expect(upgrade:find(ns.Changelog.Line(ns.VERSION), 1, true) ~= nil,
+                "the update line does not carry the changelog's own sentence")
+
+            local card = ns.Changelog.Since("2.11.0")
+            expect(type(card) == "table", "the card found nothing for a 2.11.0 save")
+            expectEqual(card.version, ns.VERSION, "the card would show another build's note")
+            expectEqual(#card.bullets, #ns.Changelog.Bullets(ns.VERSION),
+                "the card lost a change the changelog has")
+        end)
+    end)
+
+    test("an old save is caught up without inventing a version", function()
+        expect(ns.Changelog.Compare("2.9.0", "2.10.0") < 0, "2.9.0 did not sort before 2.10.0")
+        expect(ns.Changelog.Compare("2.10.0", "2.9.0") > 0, "2.10.0 did not sort after 2.9.0")
+        expectEqual(ns.Changelog.Compare("2.11.0", "2.11.0"), 0, "a version did not equal itself")
+        expect(ns.Changelog.Compare("junk", "2.11.0") < 0, "junk sorted above a real version")
+        expect(ns.Changelog.Compare(nil, "2.11.0") < 0, "nil sorted above a real version")
+
+        local old = ns.Changelog.Since("1.7.5")
+        expect(type(old) == "table", "a save from 1.7.5 was given nothing")
+        expectEqual(old.version, ns.VERSION, "a save from 1.7.5 was not caught up to this build")
+        expectEqual(ns.Changelog.Since(ns.VERSION), nil, "a save on this build was told about an update")
+        expectEqual(ns.Changelog.Since("9.9.9"), nil, "a save from a newer build was told about an update")
+        expectEqual(ns.Changelog.Line("1.7.5"), nil, "a build with no note invented a line")
+        expectEqual(ns.Changelog.Bullets("1.7.5"), nil, "a build with no note invented bullets")
+        expectEqual(ns.Changelog.Bullets(nil), nil, "nil was given bullets")
+    end)
+
+    test("the card never speaks in placeholders", function()
+        expect(type(ns.Data.Changelog) == "table", "there is no changelog data to read")
+        local banned = { "todo", "lorem", "placeholder", "polish, fixes", "???" }
+        for _, version in ipairs(changelogVersions()) do
+            local entry = ns.Data.Changelog[version]
+            local pool = { entry.line }
+            for _, bullet in ipairs(entry.bullets) do pool[#pool + 1] = bullet end
+            for _, text in ipairs(pool) do
+                local lower = text:lower()
+                for _, word in ipairs(banned) do
+                    expect(not lower:find(word, 1, true),
+                        version .. " still says \"" .. text .. "\"")
+                end
+            end
+        end
+    end)
+
     -- Iteration 33: the seven-day strip must be the day view's own first page, not
     -- a second calculation that can drift from it.
     test("the seven-day strip is the first page of days", function()

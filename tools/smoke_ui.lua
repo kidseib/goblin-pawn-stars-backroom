@@ -1328,6 +1328,14 @@ function __smoke()
         __NS.UI.Welcome.MaybeShow()
         if not __NS.UI.Welcome.IsShown() then error("welcome did not show after a version change") end
         if __NS.UI.Welcome.Mode() ~= "update" then error("version change should use the update splash") end
+        local headline = __NS.UI.Welcome.Headline()
+        if not headline or not headline:find("v" .. __NS.VERSION, 1, true) then
+            error("the update card has no headline: " .. tostring(headline))
+        end
+        local bullets = __NS.UI.Welcome.BulletCount()
+        if bullets < 2 then
+            error("the update card lists " .. tostring(bullets) .. " changes")
+        end
         __NS.UI.Welcome.Hide()
 
         db.settings.welcomeVersion = nil

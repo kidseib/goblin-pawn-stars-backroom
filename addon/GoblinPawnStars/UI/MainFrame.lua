@@ -144,6 +144,16 @@ local function buildSidebar(parent)
             label:SetPoint("LEFT", 36, 0)
             button.label = label
 
+            -- A tab can owe the player something while it is closed. The badge is
+            -- derived from the module on every refresh, never stored, so it cannot
+            -- drift from what the tab itself would say.
+            local badge = W.Text(button, "", 10, T.colors.gold)
+            badge:SetPoint("RIGHT", -10, 0)
+            badge:SetJustifyH("RIGHT")
+            badge:SetWidth(30)
+            badge:Hide()
+            button.badge = badge
+
             local selected = button:CreateTexture(nil, "OVERLAY")
             selected:SetPoint("TOPLEFT")
             selected:SetPoint("BOTTOMRIGHT")
@@ -358,6 +368,31 @@ local function refreshTab(id, fn)
     return ok, err
 end
 
+ns.UI.TabButtons = tabButtons
+
+--[[ What a tab wants to tell you from anywhere else ------------------------
+    Only the back room has anything to say: a pot sitting on the felt after a win
+    is money the shop already owns and has not taken. Refreshed with the frame and
+    on every tab change, so the number is read from the hand, not remembered.
+--------------------------------------------------------------------------- ]]
+function ns.UI.RefreshSidebar()
+    local buttons = ns.UI.TabButtons
+    local button = buttons and buttons.backroom
+    if not button or not button.badge then return end
+    local pending = 0
+    if ns.Backroom and ns.Backroom.Pending then
+        local ok, value = pcall(ns.Backroom.Pending)
+        if ok then pending = tonumber(value) or 0 end
+    end
+    if pending > 0 then
+        button.badge:SetText(ns.Util.comma(pending))
+        button.badge:Show()
+    else
+        button.badge:SetText("")
+        button.badge:Hide()
+    end
+end
+
 function ns.UI.ShowTab(id)
     if not ns.UI.Tabs[id] then id = "dashboard" end
     local previousTab = activeTab
@@ -374,6 +409,8 @@ function ns.UI.ShowTab(id)
             button.label:SetTextColor(T.colors.text[1], T.colors.text[2], T.colors.text[3])
         end
     end
+
+    if ns.UI.RefreshSidebar then ns.UI.RefreshSidebar() end
 
     for tabId, def in pairs(ns.UI.Tabs) do
         if def.frame then
@@ -533,6 +570,7 @@ function ns.UI.Refresh()
     local arrival = ns.UI.CustomerArrival
     if arrival then pcall(arrival.Refresh) end
     refreshHeader()
+    if ns.UI.RefreshSidebar then ns.UI.RefreshSidebar() end
     local def = ns.UI.Tabs[activeTab]
     if def and def.api and def.api.Refresh and frame and frame:IsShown() then
         local ok, err = refreshTab(activeTab, def.api.Refresh)

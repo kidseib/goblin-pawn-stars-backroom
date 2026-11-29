@@ -1279,3 +1279,23 @@ its own refusal. Only the sharp owns those pools.
 137 headless tests, `npm run check` exit 0 (76 files, 26,383 lines), UI smoke green including the
 day view and the back-room filter, slowest tab refresh 2.06 ms. Nothing rendered: `TESTING.md`
 steps 1–20 remain the gate.
+
+## Unreleased — seven days, the die, and a hand that speaks
+
+The day view grew the piece the roll-up was still missing: a seven-chip strip of the newest days
+with entries, drawn from the same `H.DayPage` the pager uses, so it follows the filter and cannot
+drift from the page under it. Back-room rows now wear the dice icon and the table's gold, which
+turns a mixed ledger into something you can scan by shape. And the merged halves finally talk
+outside their own tab: a settled hand toasts from anywhere ("The table pays 1,840 gc. Take it or
+ride it."), and the Back Room sidebar entry carries a live count of the pot still on the felt,
+derived from `B.Pending()` rather than remembered.
+
+The puzzle from last pass is solved: the mock's `SetText` costs ≈ 21.9 µs per call (plain call
+5.4 µs, concatenation 2.6 µs), so a 60-row refresh is ≈ 1.31 ms of harness time. The 500 ms number
+an earlier smoke run printed was an artifact of the timing source, which is why that assertion
+compares day against entry instead of against a wall clock. `tools/bench_text.js` prints the
+figure on demand.
+
+140 headless tests, `npm run check` exit 0 (76 files, 26,580 lines), UI smoke green including the
+strip, the badge and the die; slowest tab refresh 2.36 ms. Nothing rendered: `TESTING.md` steps
+1–21 remain the gate.

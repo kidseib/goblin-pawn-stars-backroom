@@ -142,8 +142,48 @@ ns.UI.Tabs.history = {
             return lines
         end)
 
+        -- Seven days above the list, drawn from the same DayPage the pager reads,
+        -- so the week reads before the scrolling starts and the strip can never
+        -- disagree with the page under it. Nothing here is new saved state.
+        local strip = W.Create(parent, "Frame")
+        strip:SetPoint("TOPLEFT", 0, -56)
+        strip:SetPoint("TOPRIGHT", 0, -56)
+        strip:SetHeight(20)
+        ui.strip = { frame = strip, chips = {} }
+        for index = 1, 7 do
+            local chip = W.Create(strip, "Frame")
+            chip:SetSize(102, 18)
+            chip:SetPoint("LEFT", (index - 1) * 106, 0)
+            local bg = chip:CreateTexture(nil, "BACKGROUND")
+            bg:SetAllPoints()
+            T.Fill(bg, 0.12, 0.10, 0.06, 0.55)
+            local label = W.Text(chip, "", 9, T.colors.muted)
+            label:SetPoint("LEFT", 6, 0)
+            label:SetWidth(90)
+            chip.bg = bg
+            chip.label = label
+            chip.dayRow = nil
+            W.Tip(chip, function()
+                local day = chip.dayRow
+                if not day then return nil end
+                local lines = {
+                    { day.day, 0.94, 0.78, 0.33 },
+                    { string.format("%d of %d %s aged out of the list",
+                        day.count, day.totalCount, entriesWord(day.totalCount)), 0.91, 0.85, 0.69 },
+                    { string.format("Net %s%s credits across the whole day",
+                        day.net >= 0 and "+" or "", U.comma(day.net)),
+                        day.net >= 0 and 0.37 or 0.82, day.net >= 0 and 0.84 or 0.42, 0.31 },
+                }
+                lines[#lines + 1] = { "Seven newest days with entries; the By day view pages "
+                    .. "the rest.", 0.62, 0.58, 0.47 }
+                return lines
+            end)
+            chip:Hide()
+            ui.strip.chips[index] = chip
+        end
+
         local list = W.Panel(parent, "panel")
-        list:SetPoint("TOPLEFT", 0, -60)
+        list:SetPoint("TOPLEFT", 0, -82)
         list:SetPoint("BOTTOMRIGHT", 0, 26)
 
         local scroll, content = W.Scroll(list)
@@ -315,7 +355,7 @@ ns.UI.Tabs.history = {
                     if byDay then
                         row.entry = nil
                         row.dayRow = entry
-                        row.icon:SetIcon("Interface\\Icons\\INV_Misc_Note_01")
+                        row.icon:SetIcon(ns.History.KindIcon(ui.filter ~= "all" and ui.filter or nil))
                         row.when:SetText(entry.day)
                         if entry.count < entry.totalCount then
                             row.text:SetText(string.format("%d of %d %s aged out of the list",
@@ -337,19 +377,58 @@ ns.UI.Tabs.history = {
                     else
                         row.dayRow = nil
                         row.entry = entry
-                        row.icon:SetIcon(entry.icon or "Interface\\Icons\\INV_Misc_Note_01")
+                        row.icon:SetIcon(ns.History.KindIcon(entry.kind))
                         local stamp = "—"
                         if entry.at and type(date) == "function" then
                             stamp = date("%H:%M", entry.at)
                         end
                         row.when:SetText(stamp)
                         row.text:SetText(entry.text or "Transaction")
+                        -- Back-room hands wear the same gold the deathroll table
+                        -- uses, so a page of mixed rows scans by shape and colour.
+                        if entry.kind == "backroom" then
+                            row.text:SetTextColor(T.colors.gold[1], T.colors.gold[2], T.colors.gold[3])
+                        else
+                            row.text:SetTextColor(T.colors.parchment[1], T.colors.parchment[2],
+                                T.colors.parchment[3])
+                        end
                         row.detail:SetText(entry.detail or entry.kind or "")
                         showAmount(row.amount, entry.amount, false)
                     end
                 else
                     row:Hide()
                 end
+            end
+
+            -- The strip is the first page of days again, seven wide: same data,
+            -- same filter, no extra rule to keep in sync.
+            if byDay then
+                local week = ns.History.WeekStrip(ui.filter)
+                for index, chip in ipairs(ui.strip.chips) do
+                    local day = week[index]
+                    if day then
+                        chip.dayRow = day
+                        chip:Show()
+                        local stamp = tostring(day.day)
+                        if #stamp >= 10 then stamp = stamp:sub(6) end
+                        chip.label:SetText(stamp .. "  " .. (day.net >= 0 and "+" or "") .. U.comma(day.net))
+                        local positive = day.net >= 0
+                        chip.label:SetTextColor(positive and T.colors.green[1] or T.colors.red[1],
+                            positive and T.colors.green[2] or T.colors.red[2],
+                            positive and T.colors.green[3] or T.colors.red[3])
+                        if positive then
+                            T.Fill(chip.bg, 0.10, 0.12, 0.08, 0.55)
+                        else
+                            T.Fill(chip.bg, 0.14, 0.09, 0.08, 0.6)
+                        end
+                    else
+                        chip.dayRow = nil
+                        chip:Hide()
+                    end
+                end
+                ui.strip.frame:SetShown(#week > 0)
+            else
+                ui.strip.frame:Hide()
             end
 
             ui.empty:SetShown(total == 0)

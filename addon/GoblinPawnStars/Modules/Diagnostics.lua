@@ -3836,6 +3836,57 @@ function D.Run()
     -- folded day has to keep counting them and the ledger has to offer them as a
     -- filter. Before this, a long-lived gambler's day breakdown silently omitted
     -- every hand the table took.
+    -- Iteration 33: the seven-day strip must be the day view's own first page, not
+    -- a second calculation that can drift from it.
+    test("the seven-day strip is the first page of days", function()
+        withScratch(nil, function(scratch)
+            scratch.history = {}
+            scratch.historyRollup = {}
+            for index = 1, 12 do
+                scratch.historyRollup[string.format("2026-06-%02d", index)] = {
+                    count = 2, net = index, sale = 1, backroom = 1,
+                }
+            end
+            for index = 1, 300 do
+                ns.History.Add({ kind = "sale", text = "sale " .. index, amount = 3,
+                    day = "2026-06-20" })
+            end
+
+            local strip = ns.History.WeekStrip("all")
+            expectEqual(#strip, 7, "the strip is not seven days")
+            local page = ns.History.DayPage("all", 100, 0)
+            for index, row in ipairs(strip) do
+                expectEqual(row.day, page[index].day, "the strip disagreed with the day page")
+                expect(row.count > 0, "a strip day counted nothing")
+            end
+            expectEqual(strip[1].day, "2026-06-20", "the strip is not newest first")
+            expectEqual(#ns.History.DayPage("all", 7, 0), 7, "a seven-day page is not seven rows")
+
+            -- A kind filter narrows the strip exactly as it narrows the page.
+            for _, row in ipairs(ns.History.WeekStrip("backroom")) do
+                expect(row.backroom > 0, "the back-room strip kept a day with no hands")
+            end
+            expectEqual(#ns.History.WeekStrip("expense"), 0, "an empty filter made a strip")
+
+            -- One day, then none: the strip has to read naturally both ways.
+            scratch.historyRollup = { ["2026-06-01"] = { count = 4, net = -8, sale = 4 } }
+            expectEqual(#ns.History.WeekStrip("all"), 1, "a single-day save is not one chip")
+            scratch.historyRollup = {}
+            expectEqual(#ns.History.WeekStrip("all"), 0, "an empty save is not an empty strip")
+        end)
+    end)
+
+    test("back-room ledger rows wear the die", function()
+        expectEqual(ns.History.KindIcon("backroom"), "Interface\\Icons\\INV_Misc_Dice_02",
+            "a back-room hand does not wear the die")
+        for _, kind in ipairs({ "sale", "purchase", "expense", "market", "achievement" }) do
+            expectEqual(ns.History.KindIcon(kind), "Interface\\Icons\\INV_Misc_Note_01",
+                "a shop entry changed icon: " .. kind)
+        end
+        expectEqual(ns.History.KindIcon(nil), "Interface\\Icons\\INV_Misc_Note_01",
+            "an unknown kind has no fallback icon")
+    end)
+
     test("back-room hands survive folding and can be filtered", function()
         withScratch(nil, function(scratch)
             scratch.history = {}
@@ -4416,6 +4467,55 @@ function D.Run()
             expectEqual(scratch.credits, 950, "a lost hand paid something back")
             expectEqual(ns.Backroom.Record().losses, 1, "the loss was not recorded")
             expectEqual(ns.Backroom.Record().run, 0, "a loss kept the run going")
+        end)
+    end)
+
+    -- Iteration 34: the hand announces itself, and a win is announced as owed
+    -- rather than banked, because the pot is still on the felt until it is taken.
+    test("a settled hand says so from the shop floor", function()
+        withScratch(function(scratch)
+            scratch.credits = 20000
+            scratch.tier = 2
+            scratch.campaign.paid = 2
+        end, function(scratch)
+            local spoken = {}
+            local realToast = ns.UI.Toast
+            ns.UI.Toast = function(message) spoken[#spoken + 1] = tostring(message) end
+            local ok, err = pcall(function()
+                local real = math.random
+                local function roll(draws)
+                    local index = 0
+                    math.random = function() index = index + 1; return draws[index] or 1 end
+                    local fine = pcall(ns.Backroom.Roll)
+                    math.random = real
+                    expect(fine, "the hand did not settle")
+                end
+
+                expect(ns.Backroom.Open(2), "the table refused the hand")
+                roll({ 30, 1 })
+                expectEqual(#spoken, 1, "a won hand said nothing")
+                local pot = ns.Backroom.Pending()
+                expect(pot > 0, "the won hand left no pot on the felt")
+                expect(tostring(spoken[1]):find(ns.Util.comma(pot), 1, true),
+                    "the win did not name the pot: " .. tostring(spoken[1]))
+                expect(tostring(spoken[1]):find("Take it or ride it", 1, true),
+                    "the win implied the pot was already banked")
+
+                ns.Backroom.Take()
+                expectEqual(ns.Backroom.Pending(), 0, "taking the pot left it on the felt")
+                expect(ns.Backroom.Open(2), "the table refused the second hand")
+                roll({ 1 })
+                expectEqual(#spoken, 2, "a lost hand said nothing")
+                expect(tostring(spoken[2]):find("keeps", 1, true),
+                    "the loss line: " .. tostring(spoken[2]))
+
+                -- Standing up before a throw is a refund, not a hand: no line.
+                ns.Backroom.Open(2)
+                ns.Backroom.Walk()
+                expectEqual(#spoken, 2, "a refund was announced as a settled hand")
+            end)
+            ns.UI.Toast = realToast
+            if not ok then error(err, 0) end
         end)
     end)
 

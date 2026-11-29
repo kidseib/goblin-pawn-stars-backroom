@@ -217,6 +217,17 @@ local function settle(s, won)
     }
     while #s.log > MAX_TRANSCRIPT - 1 do table.remove(s.log, 1) end
 
+    -- The hand is the moment the shop's money changes state, so it says so. The
+    -- pot is still on the felt: a win is announced as owed, not as banked.
+    if ns.UI and ns.UI.Toast then
+        if won then
+            ns.UI.Toast(string.format("The table pays %s gc. Take it or ride it.",
+                U.comma(odds.payout)))
+        else
+            ns.UI.Toast(string.format("The table keeps %s gc.", U.comma(odds.stake)))
+        end
+    end
+
     if won then
         s.pending = odds.payout
         s.wins = (tonumber(s.wins) or 0) + 1

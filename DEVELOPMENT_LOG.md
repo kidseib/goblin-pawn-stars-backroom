@@ -1069,21 +1069,84 @@ in a non-English client. `TESTING.md` step 20 covers both.
 5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop; the
    mock's `SetText` cost is the next thing to measure if the suite gets slow.
 
-## Release 2.3.0 - the history the player can browse
+## Release 2.3.0 — the history the player can browse
 
-Iterations 30-32 shipped as the 2.3.0 prerelease. The version moved in package.json,
-the TOC and ns.VERSION; the changelog section was cut from Unreleased; release.yml
-built GoblinPawnStars-2.3.0.zip plus its SHA-256 from the tagged commit.
+Iterations 30–32, shipped as the 2.3.0 prerelease. Version 2.3.0 lives in
+`package.json`, `GoblinPawnStars.toc` and `ns.VERSION`; `release.yml` builds
+`GoblinPawnStars-2.3.0.zip` plus its SHA-256 and attaches both.
 
-- Iteration 30: a paged By day view over folded history (H.DayPage/H.DayTotal).
+- Iteration 30: a paged **By day** view over folded history (`H.DayPage`/`H.DayTotal`).
 - Iteration 31: the card sharp reacts to the newest back-room hand and to its own bid.
 - Iteration 32: back-room hands are counted in folded days and get a ledger filter.
 
-Tests on the tagged tree: npm run check exit 0; npm test 137 passed, 0 failed.
+Tests on the released tree: `npm run check` exit 0; `npm test` 137 passed, 0 failed.
 
 Release: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.3.0
 
-Known issues: no client has rendered steps 1-20 of TESTING.md. An earlier attempt at
-automating this release (.github/workflows/release-i30.yml, run 46213723205) was rejected
-by GitHub as an invalid workflow file and produced no jobs; the release went through the
-repository's existing release.yml tag pipeline instead.
+Known issues: no client has rendered steps 1–20 of `TESTING.md`. A first attempt at
+automating this release (`.github/workflows/release-i30.yml`, run 46213723205) was
+rejected by GitHub as an invalid workflow file and produced no jobs; the release was
+then published through the repository's existing `release.yml` tag pipeline instead.
+
+## Iteration 33 — seven days, the die, and honest numbers
+
+**Why.** The day view made folded history browsable but not scannable: a week of trading had to be
+read row by row, and a back-room hand looked exactly like a sale. The log also owed a decision on
+the harness timing oddity from iteration 30.
+
+**Changed.**
+- `Modules/History.lua`: `H.WeekStrip(kind)` is `DayPage(kind, 7, 0)` — the strip is the first page
+  of days, seven wide, so it cannot disagree with the pager. `H.KindIcon(kind)` maps `backroom` to
+  `INV_Misc_Dice_02` and everything else to the note glyph.
+- `UI/Tabs/History.lua`: a seven-chip strip above the list (date + signed credits, green/red tint,
+  hover tooltip with the day's counts); the list moves from -60 to -82 to make room; back-room rows
+  in the entry view wear the die and the table's gold; day rows under a filter wear the filter's
+  icon. The strip is hidden in the entry view and disappears when the filter matches no day.
+- `tools/bench_text.js`: measures the harness's text cost so the smoke's relative timing claim can
+  be re-checked. Measured **21.9 µs per `SetText`** (plain call 5.4 µs, concat 2.6 µs) → a 60-row
+  refresh is **≈ 1.31 ms**; the 500 ms an earlier run printed was a timing-source artifact.
+- Tests: `the seven-day strip is the first page of days` (7 rows, newest first, identical to the
+  day page, filter-aware, one-day and empty saves) and `back-room ledger rows wear the die`.
+- `tools/smoke_ui.lua`: asserts the strip is shown in By day with a dated, signed first chip,
+  hidden in By entry, and hidden when a day filter matches nothing.
+- `CHANGELOG.md`: the 2.3.0 heading was pushed by CI with a hyphen; it is back to the file's em dash.
+
+**Results.** `npm run check` exit 0 (76 files, 26,531 lines); `npm test` 139 passed, 0 failed; UI
+smoke green; slowest tab refresh 1.93 ms.
+
+## Iteration 34 — the table speaks outside its own tab
+
+**Why.** Reading the merged flow showed a hole: a won hand leaves a pot on the felt, and nothing
+outside the Back Room tab said so. Close the window, or reload, and the shop looks like it owns
+nothing while it is owed money. The hand also settled in silence — the felt strip is inside a tab
+the player may not be looking at.
+
+**Changed.**
+- `Modules/Backroom.lua`: `settle` toasts the outcome — a win names the pot and says it is still on
+  the felt ("Take it or ride it"), a loss names the stake the house kept. Standing up before a
+  throw is a refund, not a settlement, and stays silent.
+- `UI/MainFrame.lua`: the sidebar button gained a badge; `ns.UI.RefreshSidebar()` derives it from
+  `ns.Backroom.Pending()` on every frame refresh and tab change (nothing stored), and
+  `ns.UI.TabButtons` is exposed for the smoke attempt.
+- Tests: `a settled hand says so from the shop floor` captures `ns.UI.Toast` and asserts exactly
+  one line for a won hand naming the pot, one for a loss naming the stake, none for a refund, and
+  that taking the pot clears it. Smoke attempt `a waiting pot shows on the sidebar` sets a 750 gc
+  pot, asserts the badge text and that it clears.
+- `TESTING.md` step 21, `CHANGELOG` 2.4.0, `PROGRESS`, README/HANDOFF at 140 tests.
+
+**Results.** `npm run check` exit 0 (76 files, 26,629 lines); `npm test` **140 passed, 0 failed**;
+UI smoke green including the new badge attempt; slowest tab refresh 2.36 ms.
+
+**Not verified.** No client: chip spacing and the dice glyph at 120% scale, whether a toast per
+settled hand feels noisy in a long session, and whether the sidebar badge is legible at 80% scale
+are mock-verified only. `TESTING.md` step 21 covers all three.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–21 in a live client — steps 19–21 are the new gates.
+2. Retention tuning after real play: `MAX_ENTRIES = 250` / `MAX_DAYS = 90` are only asserted
+   through `H.Limits()`; a daily player may outgrow 90 days of totals.
+3. Give the strip a week boundary marker (the em dash between Sunday and Monday) once someone can
+   look at it in game.
+4. Back-room depth: the sharp now reacts to the last hand; the next step is a table-side reason to
+   care about standing (a reputation line for hands played, not just won).
+5. Add `tools/bench_text.js` to the release checklist so harness regressions are caught by number.

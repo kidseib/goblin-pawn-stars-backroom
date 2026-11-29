@@ -1057,6 +1057,14 @@ function __smoke()
         assert(tostring(row.amount:GetText()):find("^%+"),
             "a profitable day should read as a gain: " .. tostring(row.amount:GetText()))
 
+        -- The seven-day strip is the day page's first page, drawn small.
+        assert(api.strip and api.strip.frame:IsShown(), "the day view shows no week strip")
+        local chip = api.strip.chips[1]
+        assert(chip and chip:IsShown(), "the strip has no first chip")
+        local chipText = tostring(chip.label:GetText())
+        assert(chipText:find("^%d%d%-%d%d%s"), "chip has no short date: " .. chipText)
+        assert(chipText:find("[%+%-]%d"), "chip shows no net: " .. chipText)
+
         -- The filters narrow the day view too, and say so when nothing matches.
         api.filter = "expense"
         api.page = 1
@@ -1070,6 +1078,20 @@ function __smoke()
         api.page = 1
         api.Refresh()
         assert(api.empty:IsShown() == false, "the empty message survived a full filter")
+        -- The entry view has no strip, and a day filter with nothing in it must
+        -- empty the strip rather than leave stale chips behind.
+        api.modeButton:GetScript("OnClick")(api.modeButton)
+        assert(api.mode == "entry", "the toggle did not reach the entry view")
+        assert(api.strip.frame:IsShown() == false, "the entry view kept the week strip")
+        api.modeButton:GetScript("OnClick")(api.modeButton)
+        api.filter = "expense"
+        api.page = 1
+        api.Refresh()
+        assert(api.strip.frame:IsShown() == false, "an empty day filter kept a strip")
+        api.filter = "all"
+        api.page = 1
+        api.Refresh()
+        assert(api.strip.frame:IsShown(), "the strip did not come back")
         -- The mock's font metrics dominate SetText, so an absolute budget would
         -- measure the harness. What matters is that reading days costs no more
         -- than reading the entries it replaces.
@@ -1107,6 +1129,22 @@ function __smoke()
         end)
         __NS.db = previousDb
         if not passed then error(problem, 0) end
+    end)
+
+    attempt("a waiting pot shows on the sidebar", function()
+        local UI = __NS.UI
+        assert(UI.RefreshSidebar, "there is no sidebar refresh")
+        local button = UI.TabButtons and UI.TabButtons.backroom
+        assert(button and button.badge, "the back room has no badge")
+        local pending = __NS.db.backroom.pending
+        __NS.db.backroom.pending = 750
+        UI.RefreshSidebar()
+        assert(button.badge:IsShown(), "a waiting pot showed no badge")
+        assert(tostring(button.badge:GetText()) == "750",
+            "badge text: " .. tostring(button.badge:GetText()))
+        __NS.db.backroom.pending = pending or 0
+        UI.RefreshSidebar()
+        assert(button.badge:IsShown() == false, "the badge survived the pot being taken")
     end)
 
     attempt("settings tab", function()

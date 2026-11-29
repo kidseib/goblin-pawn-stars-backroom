@@ -188,6 +188,24 @@ function H.DayTotal(kind)
     return total
 end
 
+-- Which icon a transaction wears. Back-room hands get the die so a gambler can
+-- pick them out of a page of sales without reading a word.
+local KIND_ICON = {
+    backroom = "Interface\\Icons\\INV_Misc_Dice_02",
+}
+local DEFAULT_ICON = "Interface\\Icons\\INV_Misc_Note_01"
+
+function H.KindIcon(kind)
+    return KIND_ICON[kind] or DEFAULT_ICON
+end
+
+-- Seven days at a glance: the same rows the day view pages, newest first. There is
+-- no second store and no second rule: a strip that disagreed with the page below it
+-- would be worse than no strip.
+function H.WeekStrip(kind)
+    return H.DayPage(kind, 7, 0)
+end
+
 function H.Days(limit)
     return H.DayPage("all", limit, 0)
 end

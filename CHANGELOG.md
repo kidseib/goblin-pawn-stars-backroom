@@ -6,7 +6,39 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
-## [2.3.0] - 2026-11-29
+## [2.4.0] — 2026-11-29
+
+### Added
+- **Seven days above the ledger.** The By day view now opens with a strip of the seven newest
+  days that have entries: the date and the day's signed credits, tinted green or red, hovering
+  into the same counts the page below shows. It is `H.DayPage` again, seven wide — no second
+  store, no second rule — so it cannot disagree with the pager, and it follows the filter (with
+  Back room selected it lists only days the table touched).
+- **Back-room rows wear the die.** A hand in the ledger is drawn with the deathroll icon and the
+  table's gold instead of the note glyph and parchment, so mixed pages scan by shape and colour.
+- **The table says what it just did.** A settled hand now announces itself from anywhere in the
+  UI: a win states the pot and that it is still on the felt ("Take it or ride it"), a loss states
+  the stake the house kept. A refund on standing up is not a settled hand and says nothing.
+- **A waiting pot shows on the sidebar.** The Back Room tab carries a gold count of the pot on the
+  felt, derived from `B.Pending()` on every frame refresh and tab change, so a closed window no
+  longer hides money the shop already owns.
+- `tools/bench_text.js` measures what a text update costs in the headless harness, so the UI
+  smoke's relative timing claim can be re-checked after a Node or fengari upgrade.
+
+### Changed
+- The History tab's list starts lower to make room for the strip; the seven-day row and the
+  pager read from the same page function.
+
+### Verified
+- `npm run check` exit 0 (76 files, 26,580 lines); `npm test` **140 passed, 0 failed**; UI smoke
+  green including the day view, the strip, the back-room filter, the pager and the sidebar badge;
+  slowest tab refresh 2.36 ms.
+- Harness cost measured: `SetText` ≈ 18–22 µs per call across runs (plain call 2–5 µs, string
+  concat ≈ 2 µs), so a 60-row refresh is ≈ 1.1–1.3 ms of mock time — the 500 ms figure an earlier smoke run reported
+  was a timing-source artifact, not the mock and not the addon.
+
+
+## [2.3.0] — 2026-11-29
 
 ### Added
 - The ledger reads **by day**. A `By day` toggle swaps the same rows from the newest 250 entries

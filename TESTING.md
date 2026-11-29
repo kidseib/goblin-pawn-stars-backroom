@@ -307,11 +307,30 @@ a per-kind breakdown and the day's signed credits in the amount column. The foot
 must say the credits are the whole day's net and that entries still inside the newest 250 are
 counted in the entry view. Press **By entry** and the same rows must come back as transactions.
 
-Now press **Back room**: with hands of 200 credits or more on record they must appear; without
+Now press **Back room**: with hands of 200 credits or more they must appear; without
 them the empty state must say a hand worth 200 credits or more is written there. Press **By day**
 with Back room still selected — the day rows must count hands ("3 of 9 entries aged out") and the
 breakdown must include back-room hands. Reload: the numbers must be identical, and the lifetime
 earned/spent/expenses figures must not have moved.
+
+## 21. Seven days, the die, and a pot on the felt
+
+In the By day view, a strip of seven chips must sit above the list: short date plus the day's
+signed credits, green for a gain and red for a loss, newest on the left. The leftmost chip must be
+the same day as the first row of the list below it; hovering a chip must state the entries aged
+out and that the credits are the day's whole net. Press **Back room** while in By day: the strip
+must drop to days that actually held hands, and with no hands on record it must disappear rather
+than show empty chips. Press **By entry**: no strip.
+
+Sell a mix of goods and play one deathroll hand worth 200 credits or more, then open History: the
+hand's row must wear the dice icon and gold text, distinct at a glance from sale rows above and
+below it. Settle another hand and a toast must announce it — a win states the pot and that it is
+still on the felt, a loss states the stake the house kept. Stand up before throwing and there must
+be no toast at all.
+
+Win a hand and close the shop window without taking the pot: the Back Room entry in the sidebar
+must carry a gold count of the pot. Take the pot and the count must go. Reload with the pot still
+on the felt and the count must still be there.
 
 ## What to send back
 

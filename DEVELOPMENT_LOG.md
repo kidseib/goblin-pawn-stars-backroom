@@ -605,3 +605,34 @@ profiling ever shows hover cost.
 
 **Next.** Customers: the event button and the queue rows. Then History and Achievements, which
 are the last two tabs without a single tooltip.
+
+## Iteration 17 — the counter and the queue explain themselves
+
+**Why.** Customers is the tab a new player spends the most time in and it had no tooltips at
+all: a queue row was a portrait, a name, a patience bar with no scale, a Talk button that could
+be dark, and a bare `×` that removed a person with no warning; the event card's button went dark
+whenever nothing was happening and never said why. Those are the exact "confident UI" failures
+the mission calls out — the player cannot tell a rule from a bug.
+
+**Changed.**
+- `UI/Tabs/Customers.lua`: queue rows, their Talk button and their `×` share one explanation —
+  name, archetype, the piece they are looking at with its book value, patience as a percentage,
+  patron/regular/returning/order tags, and either "Talk opens the counter" or "they cannot be
+  served: the piece is gone". The dismissal tooltip states what actually happens: they leave
+  without buying, pay nothing, and are remembered in Visitors as walking out.
+- The counter button and its patience bar got tooltips too: whether a deal is in progress, how
+  many are queued, how often customers arrive when nobody is waiting, and what running out of
+  patience means.
+- The event button now explains itself in all three states — a pending event with its text,
+  a pending result, and the idle state with why nothing is happening and how often events come.
+
+**Results.** `npm run check` OK (76 files, 25,323 lines); `npm test` 128 passed, 0 failed, UI
+smoke green.
+
+**Known issues.** `Customers.Dismiss` records the visitor as "got tired of waiting and left"
+even when the player pressed the `×`. The tooltip is honest about what the button does; the
+visitor note is not. Left alone because the visitor log is read by the Curator/story voice and
+changing its wording is a narrative decision, not a defect fix — noted here so it is not
+rediscovered as a mystery.
+
+**Next.** History and Achievements: the last two tabs with no tooltip anywhere.

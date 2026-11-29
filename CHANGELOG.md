@@ -17,6 +17,9 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   so one failing test can no longer cascade into twenty.
 
 ### Changed
+- Customers: queue rows, Talk, the dismissal `×`, the counter button, the patience bar and the
+  event button all explain themselves now, including what dismissing a customer actually does
+  and why the event button is dark when nothing is happening.
 - Employees: a refused hire now says `No free slot` rather than a price it cannot take, and
   the row, the button and the slots line explain wages, costs, slots and shortfalls in
   tooltips. The Deed's Pay button names the note, the shortfall and the story behind it.

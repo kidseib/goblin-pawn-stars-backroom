@@ -51,6 +51,45 @@ ns.UI.Tabs.customers = {
         end, "primary")
         ui.currentButton:SetPoint("BOTTOMRIGHT", -12, 10)
 
+        W.Tip(ui.currentButton, function()
+            if ns.Negotiation.Active() then
+                return {
+                    { "A deal is in progress", 0.94, 0.78, 0.33 },
+                    { "The counter reopens the conversation where it stopped.", 0.78, 0.74, 0.63 },
+                }
+            end
+            local waiting = #ns.Customers.Waiting()
+            if waiting > 0 then
+                return {
+                    { "Someone is waiting", 0.94, 0.78, 0.33 },
+                    { string.format("%d in the queue. This brings the first one to the counter.", waiting),
+                        0.78, 0.74, 0.63 },
+                }
+            end
+            return {
+                { "Nobody is at the counter", 0.94, 0.78, 0.33 },
+                { string.format("Customers arrive about every %ds while the shop is open.",
+                    ns.Shop.ArrivalInterval()), 0.78, 0.74, 0.63 },
+                { "The shelves need stock before anyone walks in.", 0.62, 0.58, 0.47 },
+            }
+        end)
+
+        W.Tip(ui.currentBar, function()
+            local customer = ns.Customers.Current()
+            if not customer then
+                return {
+                    { "Patience", 0.94, 0.78, 0.33 },
+                    { "Shows how much patience the customer at the counter has left.", 0.78, 0.74, 0.63 },
+                }
+            end
+            return {
+                { customer.name or "Customer", 0.94, 0.78, 0.33 },
+                { string.format("Patience %d%% left",
+                    math.floor(ns.Customers.PatienceRatio(customer) * 100 + 0.5)), 0.91, 0.85, 0.69 },
+                { "When it runs out they walk away from the deal.", 0.62, 0.58, 0.47 },
+            }
+        end)
+
         -------------------------------------------------------------------
         -- Waiting queue
         -------------------------------------------------------------------
@@ -100,6 +139,53 @@ ns.UI.Tabs.customers = {
                 ns.UI.Refresh()
             end, "danger")
             dismiss:SetPoint("RIGHT", -4, 10)
+
+            -- The row, the talk button and the × share one explanation: who this
+            -- is, what they are looking at, how much patience is left, and what a
+            -- dismissal actually does (they leave without buying; nothing else).
+            local function queueTip()
+                local customer = row.customerIndex and ns.Customers.Waiting()[row.customerIndex]
+                if not customer then return nil end
+                local personality = ns.Customers.Personality(customer)
+                local db = ns.DB.Get()
+                local item = customer.itemUid and db.inventory[customer.itemUid]
+                local lines = {
+                    { customer.name or "Customer", 0.94, 0.78, 0.33 },
+                    { personality and personality.name or "Customer", 0.91, 0.85, 0.69 },
+                }
+                if item then
+                    lines[#lines + 1] = { string.format("Looking at %s · book value %s gc",
+                        item.name or "a piece", U.comma(math.floor(item.value or 0))), 0.85, 0.82, 0.7 }
+                else
+                    lines[#lines + 1] = { "The piece they wanted is no longer on the shelf.", 0.82, 0.42, 0.31 }
+                end
+                lines[#lines + 1] = { string.format("Patience %d%% left",
+                    math.floor(ns.Customers.PatienceRatio(customer) * 100 + 0.5)), 0.91, 0.85, 0.69 }
+                if customer.patron then
+                    lines[#lines + 1] = { "Patron — their offers run high.", 0.37, 0.84, 0.31 }
+                elseif customer.regular then
+                    lines[#lines + 1] = { "Named regular — a familiar face.", 0.85, 0.82, 0.7 }
+                elseif customer.returning then
+                    lines[#lines + 1] = { string.format("Returning customer — visit %d.", customer.returning),
+                        0.85, 0.82, 0.7 }
+                end
+                if customer.orderCategory then
+                    lines[#lines + 1] = { string.format("Came back for %s.",
+                        ns.Data.CategoryName(customer.orderCategory)), 0.85, 0.82, 0.7 }
+                end
+                lines[#lines + 1] = { item and "Talk opens the counter."
+                    or "They cannot be served: the piece is gone.", 0.62, 0.58, 0.47 }
+                return lines
+            end
+            W.Tip(row, queueTip)
+            W.Tip(talk, queueTip)
+            W.Tip(dismiss, function()
+                return {
+                    { "Send them away", 0.94, 0.78, 0.33 },
+                    { "They leave without buying and without paying anything.", 0.91, 0.85, 0.69 },
+                    { "Their visit is remembered in the Visitors panel as walking out.", 0.62, 0.58, 0.47 },
+                }
+            end)
 
             row.portrait = portrait
             row.name = name
@@ -156,6 +242,33 @@ ns.UI.Tabs.customers = {
             end
         end, "gold")
         ui.eventButton:SetPoint("BOTTOMRIGHT", -12, 10)
+
+        -- A dark button with no words is a dead end. This one says either what is
+        -- waiting or that nothing is, and why.
+        W.Tip(ui.eventButton, function()
+            local pending = ns.Encounters.Pending()
+            if pending then
+                return {
+                    { pending.title or "Something is happening", 0.94, 0.78, 0.33 },
+                    { pending.text or "", 0.78, 0.74, 0.63 },
+                    { "Open it to see what it costs and what it pays.", 0.62, 0.58, 0.47 },
+                }
+            end
+            local result = ns.Encounters.PendingResult()
+            if result then
+                return {
+                    { "Something just happened", 0.94, 0.78, 0.33 },
+                    { result.text or "", 0.78, 0.74, 0.63 },
+                    { "Open it to read the outcome.", 0.62, 0.58, 0.47 },
+                }
+            end
+            return {
+                { "Nothing is happening", 0.94, 0.78, 0.33 },
+                { "Events arrive every few shop days: a pickpocket, an inspector, someone from your past.",
+                    0.78, 0.74, 0.63 },
+                { "This button lights up when one arrives.", 0.62, 0.58, 0.47 },
+            }
+        end)
 
         local visitor = W.Panel(parent, "panel")
         visitor:SetPoint("TOPLEFT", 388, -232)

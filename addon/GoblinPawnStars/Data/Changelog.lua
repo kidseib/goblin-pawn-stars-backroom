@@ -15,6 +15,14 @@
 local ADDON, ns = ...
 
 ns.Data.Changelog = {
+    ["2.13.0"] = {
+        line = "the shop window is opaque again: nameplates no longer read through it",
+        bullets = {
+            "Every panel now paints an opaque base under its decorative texture.",
+            "Player nameplates and their subtitles no longer read across the header.",
+            "The Dashboard, the Deed and the back room stop showing the world through them.",
+        },
+    },
     ["2.12.0"] = {
         line = "the update card lists what actually changed, from the same table the login line reads",
         bullets = {

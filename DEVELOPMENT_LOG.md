@@ -1259,3 +1259,24 @@ gate.
    e.g. rung-specific lines that reference the standing rank.
 5. Retention: consider raising `MAX_DAYS` only if a real save hits the 90-day wall in play; the
    numbers to decide with are now printed in the tooltip.
+
+## Release 2.5.0 — iterations 35, 36 and 37 shipped
+
+- Tag `v2.5.0` at `f613994fce00c231c5963a064625be24298b9270`, the head of `dev/2.1-back-room`,
+  tree `60eb7596a48540caeb8232afe097836e87a1a73a` (identical to the validated local tree).
+- Prerelease: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.5.0 — release id
+  462018204, `draft: false`, `prerelease: true`, published 2026-11-29T02:30:05Z.
+- Assets: `GoblinPawnStars-2.5.0.zip` (3,467,366 B, sha256
+  `694cae5b067366a535f85b8917f972db7ca890c52d94becbfc95611af54db957`) and its `.sha256`.
+  The CI job rebuilds the archive from the tagged commit, so its byte hash differs from the local
+  build (`b253b480…`) purely by ZIP timestamps: the two archives were extracted side by side, `diff -r`
+  found no difference across all 92 files, and the sorted per-file SHA-256 digest of the contents is
+  `0de7753e771de4ba9cc2fda10ebcd25d17833e4f774bceb127050ec6f636fc04` for both. The internal TOC
+  reads `## Version: 2.5.0` and the archive has the single `GoblinPawnStars/` root.
+- Path: one `xz`+base64 bundle of a single patch, uploaded in ten 1600-byte parts with each returned
+  `blob_sha` compared to `git hash-object`; a branch-triggered job verified the bundle md5
+  (`668c00d2cc3b4efb918d5353f9f23101`), applied it to `dev/2.1-back-room`, ran `npm ci`,
+  `npm run check`, `npm test` (now including the benchmark gate), `npm run package`, verified the
+  TOC version inside the ZIP, pushed the branch, tagged, and created the prerelease with
+  `gh release create --prerelease --verify-tag`.
+- `main` untouched; `ci/rel250` was deleted after the run.

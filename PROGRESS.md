@@ -1218,3 +1218,23 @@ row of the tooltip tabs is hoverable, and a headless test that an empty shelf sp
 129 headless tests, `npm run check` exit 0 (76 files, 25,529 lines), UI smoke green, slowest tab
 refresh 1.89 ms in the mock harness. No client has rendered any of it yet: `TESTING.md` steps 1–17
 are the gate, and step 16 walks the whole tooltip pass.
+
+## Unreleased — the ledger stops being a dead end
+
+Three iterations after 2.2.0, all of them about the tab that was still hiding half its data.
+
+The ledger keeps 250 entries and showed the newest sixty with no way to reach the rest: the
+tooltip even apologised for "the last few hundred entries" that a player could never scroll to.
+The footer now counts what the filter holds ("61-120 of 137") and Newer/Older walk the pages,
+disabling at the ends rather than vanishing; `H.Count` answers the count without building the
+list, and `H.List` grew an offset so a page is a slice, not a copy. Each filter also explains its
+own emptiness instead of sharing one generic line.
+
+The other half was a lie in the visitor log. Pressing × on a waiting customer recorded "got tired
+of waiting and left", which is what happens when patience runs out — not what happens when the
+player waves someone off. `Customers.Dismiss` now takes a reason and defaults to the wave-off;
+only an actual timeout uses the impatient line.
+
+131 headless tests, `npm run check` exit 0 (76 files, 25,668 lines), UI smoke green, slowest tab
+refresh 2.53 ms in the mock harness. Nothing here has been rendered: `TESTING.md` step 18 covers
+the pager and both dismissal lines, steps 1–17 remain the gate.

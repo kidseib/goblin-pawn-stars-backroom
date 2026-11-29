@@ -799,3 +799,72 @@ Steps 1–17 of `TESTING.md` remain the gate.
    wording in the visitor log.
 4. Fold the Dashboard reputation tooltip into `W.Tip` if the shared builder ever grows sections.
 5. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop.
+
+## Iteration 24 — the ledger pages
+
+**Why.** `Modules/History.lua` keeps 250 entries; `UI/Tabs/History.lua` built sixty rows and
+never offered the other 190. Worse, the lifetime tooltip told the player the list below was
+"the last few hundred entries", which was false — it was the last sixty. A tab that silently
+truncates is the same complaint the 2.2.0 pass answered everywhere else: state the rule.
+
+**Changed.**
+- `Modules/History.lua`: `H.List(kind, limit, offset)` skips `offset` matches before collecting,
+  so a page is a slice of the save rather than a copy of it, and the new `H.Count(kind)` counts
+  matches without building a list at all.
+- `UI/Tabs/History.lua`:   the fixed sixty-row loop is now `PAGE = 60`; the panel gives up 22 px
+  at the bottom for a footer with `< Newer`, the page label and `Older >`. Refresh clamps the
+  page when a filter shrinks, prints `first-last of total`, disables the buttons at the ends with
+  the widget's own disabled state, and both buttons carry the same tooltip explaining the page
+  size and the 250-entry cap. Changing a filter resets to page one.
+
+**Files.** `addon/GoblinPawnStars/Modules/History.lua`, `addon/GoblinPawnStars/UI/Tabs/History.lua`.
+
+## Iteration 25 — a wave-off is not a timeout
+
+**Why.** `Customers.Dismiss` is only ever called by the player pressing ×, yet it wrote
+"got tired of waiting and left" into `shop.lastVisitor` — the line the Customers tab and the
+Dashboard toast show. The shop was blaming the customer for the shopkeeper's decision.
+
+**Changed.**
+- `Modules/Customers.lua`: `C.Dismiss(index, reason)` takes a reason and defaults to `waved`
+  ("was waved off by the shopkeeper"); `impatient` keeps the old line for a real timeout.
+  `LEAVE_TEXT` is a named table so the two strings cannot drift apart.
+- `Modules/Diagnostics.lua`: two new tests. "the ledger pages without losing or repeating an
+  entry" writes 135 mixed entries and asserts `Count` per kind, that page one is newest-first,
+  that page two continues with no overlap, and that a page past the end is empty. "a dismissal
+  reads as the shopkeeper's choice, not the customer's patience" queues a customer, dismisses
+  them, and asserts the log no longer contains "tired of waiting".
+
+**Files.** `Modules/Customers.lua`, `Modules/Diagnostics.lua`.
+
+## Iteration 26 — empty filters say what they are hiding
+
+**Why.** With paging in place the empty state became load-bearing: under the Sales button the
+generic "Nothing in the ledger yet. Sell something" reads as a bug, because there may be plenty
+in the ledger and none of it is a sale.
+
+**Changed.**
+- `UI/Tabs/History.lua`: an `EMPTY` table gives each filter its own sentence — when a sale is
+  actually logged, that stock arrives through the market or the wholesaler, that rent arrives
+  when it comes due, that market events need a shop open a while, and that achievements live on
+  their own tab. `Refresh` sets it whenever the list is empty.
+
+**Results.** `npm run check` exit 0 (76 files, 25,668 lines); `npm test` 131 passed, 0 failed, UI
+smoke green, slowest tab refresh 2.53 ms in the mock harness.
+
+**Not verified.** No client has drawn the footer: whether 16 px buttons read as clickable, whether
+the page label collides with either button at 120% scale, and whether `SetState`'s dimming is
+visible enough against the panel are all mock-verified only. `TESTING.md` step 18 is the check.
+
+**Transport note.** Commits 18–23 were pushed through the `ci/iter18` applier; the resulting head
+`e2744c03` has tree `eb6553d8`, identical to the local tree, and the workflow's
+`npm ci && npm run check && npm test` passed on CI before pushing. The throwaway branch and the
+older `ci/iter15` were deleted afterwards.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–18 in a live client; step 16 is the tooltip pass, step 18 the pager.
+2. Decide whether the ledger should keep its cap at 250 or grow a per-day roll-up; the pager
+   makes the cap visible, so the next complaint will be about the cap itself.
+3. A second look at `SetState` contrast on 16 px buttons; if the pager is hard to read, the fix
+   belongs in `W.Button`, not in History.
+4. Keep `tools/sim_backroom.js`, `tools/bench_backroom.js` and the smoke timings in the loop.

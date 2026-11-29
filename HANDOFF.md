@@ -233,9 +233,11 @@ Rules that came from that process and still apply:
 
 ## 10. First moves for a new agent
 
-1. `git clone` the repo, `git checkout refinement-polish`, `npm ci`.
-2. `npm run verify` and confirm 76 files / 113 passing.
-3. Read `TODO.md` § "The ten-feature plan" and pick item **#6 (named rival pawnbroker)**.
+1. `git clone` the repo, `git checkout dev/2.1-back-room`, `npm ci`.
+2. `npm run check` (76 files, exit 0) and `npm test` (131 passing, 0 failed) to confirm the tree
+   you are on is green before touching it.
+3. Read the last five iteration sections in `DEVELOPMENT_LOG.md` (they are the resume point) and
+   `TODO.md` for what is left.
 4. Read the two most recent iteration sections in `PROGRESS.md` to match the design
    vocabulary (data-gated tuning, deterministic content, stock-backed rewards, additive
    saves, no timers) before writing code.

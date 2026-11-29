@@ -274,6 +274,18 @@ Sell everything and dismiss anyone waiting. The Customers queue must say the she
 name the Wholesaler, the dashboard counter toast must say the same, and Inventory must offer both
 looting and the Wholesaler. Stock one piece and the friendly "one will wander in soon" line returns.
 
+## 18. The ledger pages, and a wave-off reads right
+
+Sell enough that the History tab holds more than sixty entries (or `/gps test` in a scratch save).
+Open History: the footer must read "1-60 of N", "Older >" must be lit and "< Newer" dim. Click
+Older until the last page: both the count and the rows must agree, no row may repeat between two
+pages, and Newer must walk back to the top. Switch to a filter with no entries — Sales before the
+first sale, say — and the empty line must name that filter rather than the generic one.
+
+Then have a customer waiting, hover their row, and press ×. The visitor line on the Customers tab
+and the dashboard toast must say they were waved off by the shopkeeper, not that they got tired of
+waiting. Let another customer time out and that one must still say they got tired of waiting.
+
 ## What to send back
 
 - `/gps test` summary line.

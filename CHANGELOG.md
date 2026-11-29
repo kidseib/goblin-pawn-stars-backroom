@@ -4,6 +4,19 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 ## [Unreleased]
 
+### Added
+- The ledger pages. Sixty rows fit a page; the footer counts what the current filter holds
+  ("61-120 of 137") and Newer/Older walk the rest of the 250-entry history, with both buttons
+  disabled at the ends instead of disappearing.
+- Empty ledger filters explain themselves: "No sales yet" says when a sale is logged, the
+  purchases line names the market and the wholesaler, and the achievements line points at the
+  tab that holds the list.
+
+### Fixed
+- Dismissing a waiting customer no longer writes "got tired of waiting and left" in the
+  visitor log. A wave-off is the shopkeeper's decision and now reads as one; only a customer
+  who actually ran out of patience is described that way.
+
 ## [2.2.0] — 2026-11-29
 
 Nine iterations of interface work on top of 2.1.1, all of them about making the shop explain

@@ -1384,3 +1384,18 @@ while rebuilding tables exactly as before. Two new headless tests prove it:
 `a save from before the back room still loads` (a 2.6-shaped save keeps its balance, hands and day
 totals and gains every field added since). **150 tests**, `npm run check` exit 0 (76 files, 27,333
 lines), smoke green, `bench: PASS - 19.9 us/call, 1.19 ms per 60 rows`. Shipped as v2.9.0.
+
+## Iteration 43 — the quiet-state audit
+
+The harness now checks what a screenshot cannot. `tools/mock_wow.lua` records every frame and every
+event it is given, and three diagnostics tests use that: `the bag watcher builds its event frame once`
+(it did not — `Loot.Events()` built a new frame per call, so a second caller would have scanned every
+bag change twice; now it is memoized), `one frame owns the tick` (exactly one `OnUpdate`, the clock's)
+and `the save does not grow with the shop` (40 save/load cycles encode to the same byte count, with the
+queue, table log, ledger, anti-repeat memory and regulars inside their caps). `npm run check` also scans
+the source for chat/addon-message sends, real-bag writes and macro automation and fails on any of them —
+the addon has no multiplayer surface, so there is no message order/dedup path to audit and the check
+keeps it that way. `node tools/sim_30min.js`: 1,472 gc, tier 2, 40 sales, 3 regulars, 1/2 orders filled,
+export 18,954 chars / compact save 3,055 chars, and a 10-minute idle probe with 17 auto-sales and an empty
+queue. **153 tests**, `npm run check` exit 0, `bench: PASS - 14.0 us/call, 0.84 ms per 60 rows`. Shipped
+as v2.10.0.

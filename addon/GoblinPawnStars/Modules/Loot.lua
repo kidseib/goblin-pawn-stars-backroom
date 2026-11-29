@@ -310,8 +310,15 @@ function L.ResetBaseline()
     return true
 end
 
+-- Built once per session. This used to build a brand-new event frame on every
+-- call, so a second caller would have registered PLAYER_ENTERING_WORLD,
+-- BAG_UPDATE_DELAYED, PLAYER_LOGIN and GET_ITEM_INFO_RECEIVED twice and every
+-- bag change would run two scans of the same slots. The scans are idempotent, so
+-- nothing was duplicated in practice — but the work was, and a caller that
+-- rebuilt the watcher would have made it grow with each call.
 function L.Events()
-    return ns.Compat.EventFrame({
+    if L.events then return L.events end
+    L.events = ns.Compat.EventFrame({
         PLAYER_ENTERING_WORLD = function()
             L.ScheduleScan(3.0)
         end,
@@ -326,6 +333,7 @@ function L.Events()
             L.ScheduleScan(1.5)
         end,
     })
+    return L.events
 end
 
 L.events = L.Events()

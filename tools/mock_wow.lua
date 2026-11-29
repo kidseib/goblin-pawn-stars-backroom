@@ -15,6 +15,7 @@ local function makeObject(kind)
         __width = 400,
         __height = 300,
         __scripts = {},
+        __events = {},
         __points = {},
     }
 
@@ -77,8 +78,20 @@ local function makeObject(kind)
     function methods:EnableMouseWheel() end
     function methods:RegisterForClicks() end
     function methods:RegisterForDrag() end
-    function methods:RegisterEvent() return true end
-    function methods:UnregisterEvent() return true end
+    -- Events are recorded so the diagnostics can audit registration: a frame
+    -- that registers the same event twice, or a second frame built for an event
+    -- a module already owns, is a real hazard on a live client and invisible in
+    -- a screenshot.
+    function methods:RegisterEvent(event)
+        self.__events[#self.__events + 1] = event
+        return true
+    end
+    function methods:UnregisterEvent(event)
+        for index = #self.__events, 1, -1 do
+            if self.__events[index] == event then table.remove(self.__events, index) end
+        end
+        return true
+    end
     function methods:SetScrollChild() end
     function methods:SetVerticalScroll() end
     function methods:SetParent() end
@@ -96,8 +109,13 @@ local function makeObject(kind)
     return object
 end
 
+-- Every frame the addon creates is kept so a test can count how many frames own
+-- an OnUpdate script or an event. Test-only: no addon code reads this list.
+FRAMES = {}
+
 function CreateFrame(kind, name, parent, template)
     local frame = makeObject(kind or "Frame")
+    FRAMES[#FRAMES + 1] = frame
     if name then _G[name] = frame end
     if parent then frame.__parent = parent end
     if template then frame.__template = template end

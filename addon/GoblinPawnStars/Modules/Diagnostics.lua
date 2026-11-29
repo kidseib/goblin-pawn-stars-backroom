@@ -850,6 +850,73 @@ function D.Run()
     end)
 
     -----------------------------------------------------------------------
+    -- Iteration 43: the harness audits the areas a click-through cannot reach.
+    -- Event registration first: the bag watcher is the one module that exposes
+    -- its event frame as a function, so it is the one that could be built twice.
+    -- Two frames would scan every bag change twice, which nothing on screen shows.
+    test("the bag watcher builds its event frame once", function()
+        expect(type(FRAMES) == "table", "the harness does not record frames")
+        local function registrations()
+            local total = 0
+            for _, frame in ipairs(FRAMES) do total = total + #(frame.__events or {}) end
+            return total
+        end
+        local frame = ns.Loot.events
+        expect(frame, "the bag watcher registered no events at all")
+        local before = registrations()
+        expectEqual(ns.Loot.Events(), frame, "Loot.Events() built a second event frame")
+        expectEqual(registrations(), before, "rebuilding the bag watcher registered its events again")
+        -- No single frame may hold the same event twice, whichever module made it.
+        for _, candidate in ipairs(FRAMES) do
+            local seen = {}
+            for _, event in ipairs(candidate.__events or {}) do
+                expect(not seen[event], "one frame registered " .. tostring(event) .. " twice")
+                seen[event] = true
+            end
+        end
+    end)
+
+    -- Timer leak: a second polling frame is the other way a quiet addon starts
+    -- costing frame time. The clock is the only recurring driver allowed.
+    test("one frame owns the tick", function()
+        expect(type(FRAMES) == "table", "the harness does not record frames")
+        local ticking = {}
+        for _, frame in ipairs(FRAMES) do
+            if frame.__scripts and frame.__scripts.OnUpdate then
+                ticking[#ticking + 1] = frame
+            end
+        end
+        expectEqual(#ticking, 1, "the addon polls OnUpdate on " .. #ticking .. " frames")
+        expectEqual(ticking[1], ns.Clock.frame, "the frame that polls is not the clock")
+    end)
+
+    -- SavedVariables growth: the same shop saved and loaded forty times must
+    -- encode to the same number of bytes every time, and every capped list must
+    -- still be inside its cap. A field that grows per load is the kind of bug
+    -- that only shows up after an evening of play.
+    test("the save does not grow with the shop", function()
+        withScratch(nil, function(scratch)
+            ns.Inventory.Add({
+                id = 2589, name = "Cycle Cloth", category = "cloth", value = 100,
+            }, { count = 5 })
+            local sizes = {}
+            for cycle = 1, 40 do
+                local text = ns.DB.Encode(scratch, false, 0)
+                sizes[cycle] = #text
+                local payload, err = ns.Serialize.Decode(text)
+                expect(payload and payload.data, "cycle " .. cycle .. " did not decode: " .. tostring(err))
+                scratch = ns.DB.Normalize(payload.data)
+            end
+            expectEqual(sizes[40], sizes[2], "the encoded save changed size across reloads")
+            expect(#scratch.shop.waiting <= ns.Shop.WaitingSlots(), "the queue grew past its slots")
+            expect(#scratch.backroom.log <= 5, "the table's log grew past its cap")
+            expect(#scratch.history <= 250, "the ledger grew past its cap")
+            expect(#scratch.shop.recentLines <= 6, "the anti-repeat memory grew past its cap")
+            expect(#scratch.shop.regulars <= (ns.Data.Regulars.max or 3), "the regulars list grew past its cap")
+        end)
+    end)
+
+    -----------------------------------------------------------------------
     test("throughput reports only recorded sales", function()
         withScratch(nil, function(scratch)
             ns.Throughput.Reset()

@@ -6,6 +6,39 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.10.0] — 2026-11-29
+
+### Fixed
+- **The bag watcher could be built more than once.** `Loot.Events()` created a brand-new event frame on
+  every call, so a second caller would have registered `PLAYER_ENTERING_WORLD`, `BAG_UPDATE_DELAYED`,
+  `PLAYER_LOGIN` and `GET_ITEM_INFO_RECEIVED` twice and every bag change would have run two scans of the
+  same slots. The scans are idempotent, so nothing was double-counted — the cost was real work done
+  twice, and an addon that grows a frame each time its watcher is rebuilt. It now hands back the frame it
+  already made.
+
+### Added
+- **The headless audit the screenshot cannot do.** Three new diagnostics tests cover the areas that only
+  exist on a live client: `the bag watcher builds its event frame once` (identity plus a registration
+  count, and no frame anywhere holds the same event twice), `one frame owns the tick` (exactly one
+  `OnUpdate`, and it is the clock's — the addon's only allowed recurring driver), and `the save does not
+  grow with the shop` (forty save/load cycles of the same shop encode to the same number of bytes, with
+  the queue, table log, ledger, anti-repeat memory and regulars all still inside their caps). The mock
+  now records the events and frames it creates so those checks can exist.
+- **A static boundary audit in `npm run check`.** The syntax check now also scans every addon file for
+  chat/addon-message sends, real-bag writes and macro/click automation, and fails the build if one ever
+  appears. There is no multiplayer surface in this addon — no `SendAddonMessage`, no prefix registration
+  — so there is no message ordering, dedup or desync path to audit; the check keeps it that way.
+
+### Verified
+- `npm run check` exit 0 (76 files, 27,409 lines; forbidden-API audit clean); `npm test` **153 passed,
+  0 failed**; UI smoke green; slowest tab refresh 2.17 ms; `bench: PASS - 14.0 us/call, 0.84 ms per 60
+  rows`.
+- `node tools/sim_30min.js`: 30 minutes of trading → 1,472 gc, tier 2, 40 sales, 7 wholesale lots,
+  3 regulars, 1 of 2 orders filled; export 18,954 chars, compact save 3,055 chars; the 10-minute idle
+  probe ran 17 auto-sales and left an empty queue.
+- The new registration test fails on the 2.9.0 tree (`Loot.Events() built a second event frame`) and
+  passes after the fix: `152 passed, 1 failed` before, `153 passed, 0 failed` after.
+
 ## [2.9.0] — 2026-11-29
 
 ### Fixed

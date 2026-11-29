@@ -36,9 +36,47 @@ for (const file of files) {
   }
 }
 
+// Static audit of the boundaries the addon promises never to cross. These are the
+// calls that would break the hard invariants in AGENTS.md -- talking to other
+// clients, touching the real bags, acting for the player -- and none of them can
+// be exercised from a mock, so they are checked in the source itself.
+const forbidden = [
+  {
+    pattern: /\bSendAddonMessage\b|C_ChatInfo\s*\.\s*Send|\bSendChatMessage\b|\bRegisterAddonMessagePrefix\b/,
+    why: "the addon never sends chat or addon messages (there is no multiplayer surface)",
+  },
+  {
+    pattern: /\bPickupContainerItem\b|\bUseContainerItem\b|\bUseContainerItemByName\b/,
+    why: "the real bags are read-only",
+  },
+  {
+    pattern: /\bRunMacro\b|\bRunMacroText\b|\bClickButton\b/,
+    why: "the addon never acts for the player",
+  },
+];
+
+let violations = 0;
+for (const file of files) {
+  const relative = path.relative(process.cwd(), file);
+  fs.readFileSync(file, "utf8").split(/\r?\n/).forEach((text, index) => {
+    for (const rule of forbidden) {
+      if (rule.pattern.test(text)) {
+        violations += 1;
+        console.error(`${relative}:${index + 1} -- ${rule.why}: ${text.trim()}`);
+      }
+    }
+  });
+}
+
+if (violations > 0) {
+  console.error(`\nForbidden API audit failed: ${violations} call(s) in the addon source.`);
+  process.exit(1);
+}
+
 if (errors > 0) {
   console.error(`\nLua 5.1 syntax check failed: ${errors} error(s) in ${files.length} files.`);
   process.exit(1);
 }
 
 console.log(`Lua 5.1 syntax OK: ${files.length} files, ${lines} lines.`);
+console.log(`Forbidden API audit OK: no chat sends, no bag writes and no automation in ${files.length} files.`);

@@ -1548,3 +1548,48 @@ workflow `GITHUB_TOKEN`, which never starts another workflow — so the release 
 on the branch head. The `push` trigger itself is already proven (it published v2.8.0 from commit
 `259e518f` at 03:19:53Z without any dispatch). Either path produces the same release; the dispatch is
 only needed when the commit lands through a token push.
+
+## Iteration 43 — the quiet-state audit
+
+**Why.** The backlog's top item was the risk that no click-through can reach: event registration across
+the merged systems, timer and `OnUpdate` leaks, SavedVariables growth across reloads, multiplayer
+handling, and customer-generation edges. None of it is visible in a screenshot, so it was turned into
+harness checks.
+
+**What the audit found.**
+- **One real defect: `Loot.Events()` built a new event frame on every call.** Four events
+  (`PLAYER_ENTERING_WORLD`, `BAG_UPDATE_DELAYED`, `PLAYER_LOGIN`, `GET_ITEM_INFO_RECEIVED`) were
+  registered per build, so a second caller would have run every bag scan twice. The scans diff bag counts
+  and are idempotent, so no item could be counted twice — the cost was duplicate work and a frame that
+  grew with each rebuild. It now returns the frame it made (`Modules/Loot.lua`).
+- **No timer or `OnUpdate` leak.** Exactly one frame in the whole addon owns an `OnUpdate` script, and it
+  is the clock's. The minimap button installs its handler only while dragging and clears it on stop; the
+  animation cache is weak-keyed per region (fixed in an earlier iteration). This is now a test, so a
+  second polling frame fails the suite.
+- **No SavedVariables growth.** Forty consecutive save → decode → normalize cycles of the same shop
+  encode to the same byte count, and the queue, the table's hand log, the 250-entry ledger, the
+  six-entry anti-repeat memory and the regulars list all stay inside their caps. The 30-minute sim
+  corroborates it: 18,954 characters for a full export, 3,055 for the compact save.
+- **No multiplayer surface to audit.** There is no `SendAddonMessage`, no prefix registration and no
+  `C_ChatInfo.Send` anywhere in the addon, so message ordering, dedup and desync cannot occur. That is
+  now enforced by a source scan in `npm run check` rather than by memory.
+- **Customer generation held.** `TrySpawn` refuses with no stock or a full queue, `cleanCustomer` already
+  drops a counter or queue entry whose stock record is gone, and the sim's idle probe ended with an empty
+  queue and only completed sales.
+
+**Changed.** `Modules/Loot.lua` (memoized event frame), `tools/mock_wow.lua` (records frames, events and
+unregisters for the tests), `Modules/Diagnostics.lua` (three new tests), `tools/check_syntax.js` (static
+boundary audit), `Modules/Clock.lua` (2.10.0 note), version 2.10.0.
+
+**Results.** `npm run check` exit 0 — 76 files, 27,409 lines, TOC 76 files, forbidden-API audit clean;
+`npm test` **153 passed, 0 failed**; UI smoke green; slowest tab refresh 2.17 ms;
+`bench: PASS - 14.0 us/call, 0.84 ms per 60 rows`. The registration test was run against the 2.9.0 tree
+with the fix reverted and failed exactly there (`152 passed, 1 failed`), then passed again with it.
+
+**Not verified.** No client. Nothing here was watched in game: the registration count is the mock's, the
+single `OnUpdate` is the mock's, and the save-size stability is the harness codec's. `TESTING.md`
+remains the gate, and a real bag change on a live client is still the only proof that one scan is enough.
+
+**Release.** v2.10.0, published by `release-dev.yml` run dispatched on the exact head of
+`dev/2.1-back-room` after the bridge push (the bridge uses a workflow `GITHUB_TOKEN`, which cannot start a
+workflow). The run log, tag, ZIP and checksum are recorded in the delivery section below.

@@ -1168,3 +1168,94 @@ are mock-verified only. `TESTING.md` step 21 covers all three.
   same job. Tag pushes made with `GITHUB_TOKEN` still cannot trigger `release.yml`, which is why the
   release is created inside the job that makes the tag.
 - `main` untouched; the throwaway `ci/*` branches were deleted after the run.
+
+## Iteration 35 — retention proved with numbers, and said out loud
+
+**Why.** The 2.4.0 log owed a decision: "a daily player may outgrow 90 days of totals". Reading
+the code shows the roll-up is bounded by *days*, not by entries, so the claim needed a real dataset
+rather than a guess — and the player deserved to see the bounds the ledger was already keeping.
+
+**Changed.**
+- `Modules/History.lua`: `H.Retention()` returns the entry bound, the day bound, entries listed,
+  days and entries folded, and the oldest day still on the books. Read-only, no new saved field.
+- `UI/Tabs/History.lua`: the footer carries "Kept: %d listed, %d of %d days folded" in the by-day
+  view only, with a tooltip stating both bounds and the oldest day.
+- Test `the roll-up is bounded by days, so a long save cannot outgrow the list` drives 600 entries
+  over 300 days through `History.Add`.
+- Smoke asserts the retention line is shown, starts with "Kept: ", names the 90-day bound, and is
+  hidden in By entry.
+
+**Numbers (before → after; nothing is a rebalance).** `MAX_ENTRIES` 250 → 250, `MAX_DAYS` 90 → 90;
+no payout, rake, stake or retention value moved. Dataset: 2 entries/day for 300 days = 600 entries.
+Result: 250 stay listed (days 176–300), 350 fold into 175 day buckets, the roll-up trims to the
+newest 90 of those (days 86–175 = 180 entries, 540 credits), oldest kept day `d086`, and
+250 + 180 + 170 dropped = 600, so every entry belongs to exactly one place. The seven-day strip
+still begins at the newest folded day (`d175`).
+
+**Verdict on the open item.** The 90-day roll-up cannot be outgrown by entry count: it is keyed by
+day and trimmed by day, so a daily player's totals are bounded by 90 buckets regardless of volume.
+What that player does lose is the oldest day totals — by design, and now stated in the UI instead of
+implied. No trim fix was needed; the caption and the test are the fix for the silence.
+
+**Results.** `npm run check` exit 0 (76 files, 26,782 lines at that point); `npm test` 141 passed,
+0 failed; UI smoke green with the retention assertions.
+
+## Iteration 36 — standing for hands sat through
+
+**Why.** The back room counted wins, losses, the run and the best hand, but a player on a losing
+streak had no reason to stay: the header was a scoreboard, not a relationship, and the merged room
+still read as a side table rather than part of the shop.
+
+**Changed.**
+- `Modules/Backroom.lua`: `STANDING` (five ranks at 0 / 5 / 15 / 40 / 100 hands) and
+  `B.Standing(hands)`, derived from `wins + losses` on demand; `B.Record()` now carries `played`,
+  `rank` and `nextAt`.
+- `UI/Tabs/Backroom.lua`: a standing line under the record ("%d hands at this table - %s") with a
+  tooltip counting wins and losses and the hands to the next rank; "no standing yet" before the first
+  hand.
+- Test `the room reads a player by the hands they sat through` walks all five ranks plus a
+  0-win/5-loss case, checks `Record()` agrees, and checks nothing reached the books.
+- Smoke attempt `the room reads a player by hands sat through`.
+
+**Why derived, not stored.** A saved `standing` field would be a second source of truth for a number
+that is already `wins + losses`, and it would grow exports for nothing. READING the schema invariant
+(additive-only) and the economy invariant (no credits from a counter), deriving is the only shape
+that cannot corrupt an old save or pay a credit. Losses buy standing on purpose: the room counts
+hands, not win rates, so a bad night still moves the relationship forward.
+
+**Results.** `npm test` 142 passed, 0 failed; both new smoke attempts green.
+
+## Iteration 37 — the benchmark is a gate
+
+**Why.** 2.4.0 measured `SetText` at 18–22 µs and then wrote the number in a document, which is
+exactly the kind of fact that rots. A regression to ~8.3 ms per call is what produced the 500 ms
+figure two sessions ago that looked like a bug.
+
+**Changed.**
+- `tools/bench_text.js` parses its own measurement and fails above **200 µs/call** (~10× the measured
+  cost, tolerant of a slow CI box) or **12 ms per 60-row refresh** (~14× the measured 0.79 ms).
+- `package.json`: `npm test` is now `run_tests.js && bench_text.js`; `npm run bench` runs the gate
+  alone.
+
+**Numbers.** Runs across this session: 13.1–21.4 µs/call and 0.79–1.29 ms per 60 rows (2.4.0:
+18.1–21.9 µs and 1.1–1.3 ms) — the spread is the VM, not the code, which is why the budget is 10x.
+Budgets: 200 µs and 12 ms. The smoke keeps its relative day-vs-entry assertion, because that measures
+the harness's font metrics rather than the addon.
+
+**Results.** `npm run check` exit 0 (76 files, 26,846 lines); `npm test` **142 passed, 0 failed**;
+UI smoke green including the retention line, its hiding in By entry, and the standing line; slowest
+tab refresh 2.36 ms; `bench: PASS - 13-21 us/call, 0.8-1.3 ms per 60 rows`.
+
+**Not verified.** No client: the retention caption's fit in a narrow footer at 80% scale and the
+standing line's placement under the record are mock-only. `TESTING.md` step 22 covers both, plus the
+gate.
+
+**Next steps, in priority order.**
+1. Walk `TESTING.md` 1–22 in a live client — steps 19–22 are the new gates.
+2. Rank-up feedback: standing currently changes the line and the tooltip only; a one-line notice when
+   the room's regard moves would make the progression audible, and needs a toast width decision.
+3. The strip's week boundary marker (the em dash between Sunday and Monday) once someone can see it.
+4. Back-room depth after standing: a table-side reason to move up the rungs other than stake size —
+   e.g. rung-specific lines that reference the standing rank.
+5. Retention: consider raising `MAX_DAYS` only if a real save hits the 90-day wall in play; the
+   numbers to decide with are now printed in the tooltip.

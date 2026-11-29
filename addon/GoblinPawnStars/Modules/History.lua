@@ -220,6 +220,31 @@ function H.Limits()
     return MAX_ENTRIES, MAX_DAYS
 end
 
+-- What the books are actually holding, for the caption that says so. The detail
+-- list is bounded by entries and the roll-up by days, so a long-lived save can
+-- read this without guessing either bound. `oldest` is the first day still on
+-- the books once the roll-up has been trimmed.
+function H.Retention()
+    local db = DB.Get()
+    local days, oldest, folded = 0, nil, 0
+    for key, bucket in pairs(rollup(db)) do
+        if type(bucket) == "table" then
+            days = days + 1
+            folded = folded + (tonumber(bucket.count) or 0)
+            local stamp = tostring(key)
+            if not oldest or stamp < oldest then oldest = stamp end
+        end
+    end
+    return {
+        entries = MAX_ENTRIES,
+        days = MAX_DAYS,
+        listed = type(db.history) == "table" and #db.history or 0,
+        foldedDays = days,
+        foldedEntries = folded,
+        oldest = oldest,
+    }
+end
+
 function H.Clear()
     DB.Get().history = {}
 end

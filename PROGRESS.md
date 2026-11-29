@@ -1299,3 +1299,24 @@ figure on demand.
 140 headless tests, `npm run check` exit 0 (76 files, 26,580 lines), UI smoke green including the
 strip, the badge and the die; slowest tab refresh 2.36 ms. Nothing rendered: `TESTING.md` steps
 1–21 remain the gate.
+
+## Unreleased — bounds you can read, and a room that knows you
+
+The ledger never lied, but it kept quiet: 250 entries of detail and 90 days of totals were both
+invisible, so a long save looked broken. The day view now states both bounds and names the oldest day
+still on the books. Proving it meant driving 600 entries across 300 days through the real
+`History.Add`: 250 stay listed, 90 days survive folded, 180 kept entries carry 540 credits, and the
+170 dropped entries are the declared price of a quarter-year — the roll-up is bounded by days, so a
+daily player cannot outgrow it.
+
+The back room got the thing it was missing: a reason to sit through a losing night. Standing is five
+ranks derived from hands played, so a save written before this line reads the same ranks, a loss
+still buys standing, and not one byte was added to SavedVariables. The record line and the standing
+line disagree on nothing because both come from `Backroom.Record()`.
+
+`npm test` now ends with the text benchmark, gated at 200 us per call (measured: 13-21 us) and 12 ms
+per sixty-row refresh (measured: 0.8-1.3 ms) — so the harness cost is a number the build defends.
+
+142 headless tests, `npm run check` exit 0 (76 files, 26,846 lines), UI smoke green including the
+retention line and the standing line; slowest tab refresh 2.36 ms. Nothing rendered: `TESTING.md`
+steps 1–22 remain the gate.

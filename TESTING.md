@@ -347,3 +347,17 @@ on the felt and the count must still be there.
   fonts, and textures have only been reviewed in the mock harness.
 - SavedVariables loading is broken on the current Forever beta, which is why the macro
   journal exists. Once Blizzard fixes it, re-test the normal save path.
+
+## 22. What the ledger keeps, and how the room reads you
+
+Open History, press **By day**. The footer must read "Kept: N listed, M of 90 days folded" and the
+line must vanish in **By entry**. Hover it: the tooltip must state the 250-entry bound, the 90-day
+bound and the oldest day still on the books, or say that nothing has folded yet.
+
+Open the Back Room with no hands on record: the header must read "no standing yet". Play five hands
+(wins and losses both count) and the line must become "5 hands at this table - a face at the table",
+with a tooltip counting wins and losses and naming the hands to the next rank. Reload: the same line
+must be there, because it is derived from the record and never stored separately.
+
+Run `npm test` and confirm its last line is `bench: PASS`; a slower machine raises the numbers, but
+the run must still pass under 200 us per text update.

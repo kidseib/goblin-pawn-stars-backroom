@@ -57,6 +57,29 @@ ns.UI.Tabs.backroom = {
         ui.record:SetPoint("TOPRIGHT", -12, -11)
         ui.record:SetJustifyH("RIGHT")
 
+        -- Standing: how many hands this shop has actually sat through, and what
+        -- the room calls it. Derived from wins + losses on every refresh, so it
+        -- cannot drift from the record above it.
+        ui.standing = W.Text(room, "", 9, T.colors.dim)
+        ui.standing:SetPoint("TOPRIGHT", -12, -40)
+        ui.standing:SetWidth(190)
+        ui.standing:SetJustifyH("RIGHT")
+        W.Tip(ui.standing, function()
+            local record = ns.Backroom.Record()
+            local lines = {
+                { "How the room reads you", 0.94, 0.78, 0.33 },
+                { string.format("%d hands sat through: %d won, %d lost.",
+                    record.played, record.wins, record.losses), 0.91, 0.85, 0.69 },
+                { "The room counts every hand, not just the ones you win.",
+                    0.62, 0.58, 0.47 },
+            }
+            if record.nextAt then
+                lines[#lines + 1] = { string.format("%d more hands and it will call you something else.",
+                    record.nextAt - record.played), 0.62, 0.58, 0.47 }
+            end
+            return lines
+        end)
+
         ui.roomText = W.Text(room, "", 10, T.colors.parchment)
         ui.roomText:SetPoint("TOPLEFT", 62, -61)
         ui.roomText:SetPoint("TOPRIGHT", -12, -61)
@@ -352,8 +375,10 @@ ns.UI.Tabs.backroom = {
             if record.hands > 0 then
                 ui.record:SetText(string.format("%d won / %d lost\nbest hand +%s gc",
                     record.wins, record.losses, U.comma(record.best)))
+                ui.standing:SetText(string.format("%d hands at this table - %s", record.played, record.rank))
             else
                 ui.record:SetText("no hands played")
+                ui.standing:SetText("no standing yet")
             end
 
             if not unlocked then

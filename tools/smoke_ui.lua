@@ -1065,6 +1065,13 @@ function __smoke()
         assert(chipText:find("^%d%d%-%d%d%s"), "chip has no short date: " .. chipText)
         assert(chipText:find("[%+%-]%d"), "chip shows no net: " .. chipText)
 
+        -- The footer states both bounds, so a long save cannot read as truncated.
+        assert(api.retention and api.retention:IsShown(), "the day view hides its retention line")
+        local keptLine = tostring(api.retention:GetText())
+        assert(keptLine:find("^Kept: "), "retention line reads: " .. keptLine)
+        assert(keptLine:find("90", 1, true),
+            "retention line omits the day bound: " .. keptLine)
+
         -- The filters narrow the day view too, and say so when nothing matches.
         api.filter = "expense"
         api.page = 1
@@ -1083,6 +1090,7 @@ function __smoke()
         api.modeButton:GetScript("OnClick")(api.modeButton)
         assert(api.mode == "entry", "the toggle did not reach the entry view")
         assert(api.strip.frame:IsShown() == false, "the entry view kept the week strip")
+        assert(api.retention:IsShown() == false, "the entry view kept the retention line")
         api.modeButton:GetScript("OnClick")(api.modeButton)
         api.filter = "expense"
         api.page = 1
@@ -1494,6 +1502,35 @@ function __smoke()
             pcall(__NS.Backroom.Roll)
             math.random = realRandom
             if __NS.Backroom.Pending() ~= 0 then error("a lost ride left a pot behind") end
+        end)
+        __NS.db = real
+        if not ok then error(err) end
+    end)
+
+    attempt("the room reads a player by hands sat through", function()
+        local real = __NS.db
+        local ok, err = pcall(function()
+            local scratch = __NS.DB.Scratch()
+            scratch.credits = 5000
+            scratch.campaign.paid = 2
+            __NS.db = scratch
+            __NS.UI.ShowTab("backroom")
+            local api = __NS.UI.Tabs.backroom.api
+            assert(api and api.standing, "the back room has no standing line")
+            scratch.backroom = scratch.backroom or {}
+            scratch.backroom.wins = 0
+            scratch.backroom.losses = 0
+            api.Refresh()
+            assert(tostring(api.standing:GetText()) == "no standing yet",
+                "a fresh room claims standing: " .. tostring(api.standing:GetText()))
+            scratch.backroom.wins = 3
+            scratch.backroom.losses = 2
+            api.Refresh()
+            local line = tostring(api.standing:GetText())
+            assert(line:find("5 hands", 1, true), "standing line: " .. line)
+            assert(line:find("a face at the table", 1, true), "standing rank: " .. line)
+            assert(tostring(api.record:GetText()):find("3 won / 2 lost", 1, true),
+                "record line: " .. tostring(api.record:GetText()))
         end)
         __NS.db = real
         if not ok then error(err) end

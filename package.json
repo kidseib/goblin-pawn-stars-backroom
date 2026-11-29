@@ -1,12 +1,13 @@
 {
   "name": "goblin-pawn-stars",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "description": "Goblin Pawn Stars — a pawnshop management minigame for World of Warcraft: Forever",
   "license": "MIT",
   "scripts": {
     "check": "node tools/check_syntax.js && node tools/check_toc.js",
-    "test": "node tools/run_tests.js",
+    "test": "node tools/run_tests.js && node tools/bench_text.js",
+    "bench": "node tools/bench_text.js",
     "verify": "npm run check && npm test",
     "sim:campaign": "node tools/sim_campaign.js",
     "package": "bash tools/build_zip.sh"

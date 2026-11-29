@@ -6,6 +6,38 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.5.0] — 2026-11-29
+
+### Added
+- **The ledger says what it keeps.** The By day footer now states both bounds —
+  "Kept: 250 listed, 37 of 90 days folded" — derived from `H.Retention()` on every refresh, with a
+  tooltip naming the oldest day still on the books. A two-year save no longer looks like a pager
+  that lost its last page.
+- **The room reads you by the hands you sit through.** The back room's header grew a standing line
+  ("12 hands at this table - a face at the table") and a tooltip counting wins and losses and saying
+  how many hands the next rank needs. Five ranks, from "unknown to the room" at nothing to "the
+  room's problem" at a hundred hands. Standing is derived from `wins + losses` on every refresh: no
+  new saved field, no export growth, and losing still buys standing because the room counts hands,
+  not win rates.
+- The text benchmark is now a release gate: `npm test` runs `tools/bench_text.js`, which fails above
+  200 us per `SetText` or 12 ms for a sixty-row refresh, so a harness regression is caught by number
+  instead of by feel.
+
+### Changed
+- `H.Retention()` is the one place that knows the entry bound, the day bound and how much is folded,
+  so the caption, its tooltip, the tests and the smoke cannot drift apart.
+- README and HANDOFF test counts follow the suite (142).
+
+### Verified
+- `npm run check` exit 0 (76 files, 26,846 lines); `npm test` **142 passed, 0 failed**; UI smoke
+  green including the new retention line, its hiding in By entry, and the standing line at zero and
+  at five hands; slowest tab refresh 2.36 ms; `bench: PASS - 13-21 us/call, 0.8-1.3 ms per 60 rows`.
+- Retention proved by driving 600 entries across 300 days through `History.Add`: the list stops at
+  250, the roll-up at 90 days, the kept days hold exactly 180 folded entries worth 540 credits, the
+  oldest kept day is `d086`, and 250 + 180 + the 170 dropped entries account for all 600. The
+  seven-day strip still starts at the newest folded day.
+
+
 ## [2.4.0] — 2026-11-29
 
 ### Added

@@ -57,4 +57,33 @@ return string.format(
   setText * 1e6, call * 1e6, concat * 1e6, setText * 60 * 1000)
 `, "bench");
 
+/*
+ * Release gate. The measured cost is 18-22 us per SetText on this machine; the
+ * budget is 200 us, about ten times that, which still tolerates a slow CI box
+ * but fails on the class of regression an earlier smoke run misreported: 8.3 ms
+ * per call is what turns a sixty-row refresh into half a second.
+ */
+const numbers = report.match(
+  /SetText ([0-9.]+) us\/call \| plain call ([0-9.]+) us\/call \| concat ([0-9.]+) us\/call \| 60-row refresh ([0-9.]+) ms/
+);
+if (!numbers) {
+  console.error(`bench: could not read the numbers from: ${report}`);
+  process.exit(1);
+}
+const setText = Number(numbers[1]);
+const refresh = Number(numbers[4]);
+const CALL_BUDGET_US = 200;
+const REFRESH_BUDGET_MS = 12;
+
 console.log(report);
+if (setText > CALL_BUDGET_US || refresh > REFRESH_BUDGET_MS) {
+  console.error(
+    `bench: FAIL - ${setText.toFixed(1)} us/call and ${refresh.toFixed(2)} ms per 60 rows ` +
+      `exceed the ${CALL_BUDGET_US} us / ${REFRESH_BUDGET_MS} ms budgets`
+  );
+  process.exit(1);
+}
+console.log(
+  `bench: PASS - ${setText.toFixed(1)} us/call, ${refresh.toFixed(2)} ms per 60 rows ` +
+    `(budgets ${CALL_BUDGET_US} us, ${REFRESH_BUDGET_MS} ms)`
+);

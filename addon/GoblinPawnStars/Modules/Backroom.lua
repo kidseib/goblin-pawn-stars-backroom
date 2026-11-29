@@ -415,16 +415,53 @@ function B.Line(key, vars)
     return U.fill(pool[pick], vars or {})
 end
 
+-- How the room reads a player. Standing is derived on demand from hands sat
+-- through (wins + losses), never stored: a save written before this line reads
+-- exactly the same ranks as a fresh one, and nothing here can change the books.
+local STANDING = {
+    { at = 0, name = "unknown to the room" },
+    { at = 5, name = "a face at the table" },
+    { at = 15, name = "a regular" },
+    { at = 40, name = "a name the house knows" },
+    { at = 100, name = "the room's problem" },
+}
+
+--- Which rung of the room's regard this shop has reached. `hands` may be given
+-- by a caller that already knows the count (settle, between increments).
+function B.Standing(hands)
+    local s = state() or {}
+    local played = tonumber(hands)
+    if not played then
+        played = (tonumber(s.wins) or 0) + (tonumber(s.losses) or 0)
+    end
+    local index = 1
+    for position = 1, #STANDING do
+        if played >= STANDING[position].at then index = position end
+    end
+    local nextAt = STANDING[index + 1] and STANDING[index + 1].at or nil
+    return {
+        played = played,
+        rank = STANDING[index].name,
+        index = index,
+        nextAt = nextAt,
+        ranks = #STANDING,
+    }
+end
+
 --- The room's record, for the header.
 function B.Record()
     local s = state() or {}
     local wins = tonumber(s.wins) or 0
     local losses = tonumber(s.losses) or 0
+    local standing = B.Standing(wins + losses)
     return {
         wins = wins,
         losses = losses,
         run = tonumber(s.run) or 0,
         best = tonumber(s.best) or 0,
         hands = wins + losses,
+        played = standing.played,
+        rank = standing.rank,
+        nextAt = standing.nextAt,
     }
 end

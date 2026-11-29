@@ -218,6 +218,27 @@ ns.UI.Tabs.history = {
         ui.pageLabel:SetWidth(190)
         ui.pageLabel:SetJustifyH("CENTER")
 
+        -- The ledger has two bounds and a player deserves to see both: 250 entries
+        -- of detail, 90 days of folded totals. Saying so is cheaper than letting a
+        -- two-year save look like a broken pager.
+        ui.retention = W.Text(footer, "", 9, T.colors.dim)
+        ui.retention:SetPoint("RIGHT", -8, 0)
+        ui.retention:SetWidth(186)
+        ui.retention:SetJustifyH("RIGHT")
+        W.Tip(ui.retention, function()
+            local now = ns.History.Retention()
+            return {
+                { "What the ledger keeps", 0.94, 0.78, 0.33 },
+                { string.format("Newest %d entries stay listed; the rest fold into that day's total.",
+                    now.entries), 0.91, 0.85, 0.69 },
+                { string.format("%d days of totals are kept, then the oldest day goes.",
+                    now.days), 0.91, 0.85, 0.69 },
+                { now.oldest and ("Oldest day on the books: " .. now.oldest) or "No day has folded yet.",
+                    0.62, 0.58, 0.47 },
+            }
+        end)
+        ui.retention:Hide()
+
         local pageTip = {
             { "Ledger pages", 0.94, 0.78, 0.33 },
             { "Sixty entries fit a page; Newer and Older walk the rest.", 0.91, 0.85, 0.69 },
@@ -458,6 +479,15 @@ ns.UI.Tabs.history = {
             end
             ui.newer:SetState(ui.page > 1)
             ui.older:SetState(ui.page < pages)
+
+            if byDay then
+                local now = ns.History.Retention()
+                ui.retention:SetText(string.format("Kept: %d listed, %d of %d days folded",
+                    now.listed, now.foldedDays, now.days))
+                ui.retention:Show()
+            else
+                ui.retention:Hide()
+            end
         end
 
         return ui

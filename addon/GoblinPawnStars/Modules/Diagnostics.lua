@@ -3836,6 +3836,61 @@ function D.Run()
     -- folded day has to keep counting them and the ledger has to offer them as a
     -- filter. Before this, a long-lived gambler's day breakdown silently omitted
     -- every hand the table took.
+    -- Iteration 35: retention is two bounds, and the log owed a real number for
+    -- both. Six hundred entries over three hundred days is more than a daily
+    -- player makes in a year at two sales a day; the detail list must stop at
+    -- 250, the roll-up at 90 days, and every credit between them must belong to
+    -- exactly one of the two.
+    test("the roll-up is bounded by days, so a long save cannot outgrow the list", function()
+        withScratch(nil, function(scratch)
+            scratch.history = {}
+            scratch.historyRollup = {}
+            local cap, dayCap = ns.History.Limits()
+            for day = 1, 300 do
+                local stamp = string.format("d%03d", day)
+                for index = 1, 2 do
+                    ns.History.Add({
+                        kind = "sale",
+                        text = "sale " .. stamp .. " " .. index,
+                        amount = 3,
+                        day = stamp,
+                    })
+                end
+            end
+
+            expectEqual(ns.History.Count("all"), cap, "the detail list is not at its cap")
+            expectEqual(ns.History.DayTotal("all"), dayCap, "the roll-up is not at its day cap")
+
+            -- Days 1..175 hold 350 folded entries; only the newest 90 days of those
+            -- survive (days 86..175), and the other 170 entries are the price of a
+            -- quarter-year of totals, not a leak.
+            local kept, credits, oldest = 0, 0, nil
+            for _, row in ipairs(ns.History.DayPage("all", 500, 0)) do
+                kept = kept + row.count
+                credits = credits + row.net
+                local stamp = tostring(row.day)
+                if not oldest or stamp < oldest then oldest = stamp end
+            end
+            expectEqual(kept, 180, "the kept days lost or double-counted entries")
+            expectEqual(credits, 180 * 3, "the kept days lost or invented credits")
+            expectEqual(oldest, "d086", "the roll-up dropped the wrong end of the week")
+            expectEqual(kept + ns.History.Count("all"), 430,
+                "the books do not account for every entry they kept")
+
+            local retention = ns.History.Retention()
+            expectEqual(retention.entries, cap, "the caption would print the wrong entry bound")
+            expectEqual(retention.days, dayCap, "the caption would print the wrong day bound")
+            expectEqual(retention.foldedDays, dayCap, "the caption miscounts the folded days")
+            expectEqual(retention.foldedEntries, kept, "the caption miscounts the folded entries")
+            expectEqual(retention.oldest, "d086", "the caption names the wrong oldest day")
+
+            -- And the strip still agrees with the page under it after all that.
+            local week = ns.History.WeekStrip("all")
+            expectEqual(#week, 7, "the strip is not seven days long on a long save")
+            expectEqual(week[1].day, "d175", "the strip does not start at the newest folded day")
+        end)
+    end)
+
     -- Iteration 33: the seven-day strip must be the day view's own first page, not
     -- a second calculation that can drift from it.
     test("the seven-day strip is the first page of days", function()
@@ -4467,6 +4522,51 @@ function D.Run()
             expectEqual(scratch.credits, 950, "a lost hand paid something back")
             expectEqual(ns.Backroom.Record().losses, 1, "the loss was not recorded")
             expectEqual(ns.Backroom.Record().run, 0, "a loss kept the run going")
+        end)
+    end)
+
+    -- Iteration 36: standing is derived from hands sat through, not stored, so a
+    -- save from any version reads the same ranks and nothing here moves credits.
+    test("the room reads a player by the hands they sat through", function()
+        withScratch(nil, function(scratch)
+            scratch.backroom = scratch.backroom or {}
+            local cases = {
+                { 0, 0, "unknown to the room", 1, 5 },
+                { 2, 2, "unknown to the room", 1, 5 },
+                { 3, 2, "a face at the table", 2, 15 },
+                { 10, 5, "a regular", 3, 40 },
+                { 30, 10, "a name the house knows", 4, 100 },
+                { 90, 10, "the room's problem", 5, nil },
+            }
+            for _, case in ipairs(cases) do
+                scratch.backroom.wins = case[1]
+                scratch.backroom.losses = case[2]
+                local standing = ns.Backroom.Standing()
+                expectEqual(standing.played, case[1] + case[2],
+                    "standing counted the wrong number of hands")
+                expectEqual(standing.rank, case[3],
+                    string.format("rank at %d hands", case[1] + case[2]))
+                expectEqual(standing.index, case[4], "rank index drifted")
+                expectEqual(standing.nextAt, case[5], "the next rank is wrong")
+            end
+
+            -- A loss counts as a hand sat through: the room's regard is not a win
+            -- rate, and a losing night still buys standing.
+            scratch.backroom.wins = 0
+            scratch.backroom.losses = 5
+            expectEqual(ns.Backroom.Standing().index, 2, "five losses did not buy standing")
+
+            -- Record() is the header's view of the same fact.
+            scratch.backroom.wins = 10
+            scratch.backroom.losses = 5
+            local record = ns.Backroom.Record()
+            expectEqual(record.played, 15, "the record forgot the hands played")
+            expectEqual(record.hands, 15, "the record's hand count drifted")
+            expectEqual(record.rank, "a regular", "the record's rank drifted")
+
+            -- Nothing above touched the books: standing explains, it never pays.
+            expectEqual(scratch.backroom.pending or 0, 0, "standing put a pot on the felt")
+            expectEqual(ns.Backroom.Pending(), 0, "standing left money owed")
         end)
     end)
 

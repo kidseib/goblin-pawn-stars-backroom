@@ -21,6 +21,9 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   toast and the inventory empty state now state the real rule and name the Wholesaler.
 
 ### Changed
+- Settings explains every switch and button: what sound, the minimap coin and bag collection
+  touch, when the salesperson sells, what pause actually stops, what the arrival modes and the
+  ×1/×2/×4 pace mean, and the 80–120% window scale.
 - Dashboard tiles define themselves: credits (with the explicit promise that shop credits never
   touch gold or bags), sales and best sale.
 - History rows explain the full entry (category, date, detail, signed amount) and the lifetime

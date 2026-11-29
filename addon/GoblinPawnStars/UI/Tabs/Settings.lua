@@ -26,7 +26,10 @@ ns.UI.Tabs.settings = {
 
         local toggles = {}
 
-        local function toggle(label, getter, setter, offset)
+        -- Every option explains what it changes. A settings screen is where a
+        -- one-word label is most expensive: the player cannot test the difference
+        -- without losing their place.
+        local function toggle(label, getter, setter, offset, tip)
             local row = W.Create(options, "Frame")
             row:SetPoint("TOPLEFT", 12, offset)
             row:SetPoint("TOPRIGHT", -12, offset)
@@ -35,6 +38,10 @@ ns.UI.Tabs.settings = {
             local name = W.Text(row, label, 11, T.colors.parchment)
             name:SetPoint("LEFT", 0, 0)
 
+            if tip then
+                W.Tip(row, tip)
+            end
+
             local value = getter()
             local button = W.Button(row, value and "On" or "Off", 64, 22, function()
                 local newValue = not getter()
@@ -42,6 +49,9 @@ ns.UI.Tabs.settings = {
                 ui.Refresh()
             end, value and "primary" or "neutral")
             button:SetPoint("RIGHT", 0, 0)
+            if tip then
+                W.Tip(button, tip)
+            end
             toggles[#toggles + 1] = function()
                 local enabled = getter()
                 button:SetLabel(enabled and "On" or "Off")
@@ -54,33 +64,56 @@ ns.UI.Tabs.settings = {
         end, function(value)
             ns.DB.Get().settings.sound = value
             if ns.Sound then ns.Sound.Play("open") end
-        end, -30)
+        end, -30, {
+            { "Sound effects", 0.94, 0.78, 0.33 },
+            { "Every sound the addon plays: the coin, the click, the die.", 0.91, 0.85, 0.69 },
+            { "Off is silent. Nothing else changes.", 0.62, 0.58, 0.47 },
+        })
 
         toggle("Minimap coin button", function()
             return ns.DB.Get().settings.minimap ~= false
         end, function(value)
             ns.DB.Get().settings.minimap = value
             if ns.UI.UpdateMinimap then ns.UI.UpdateMinimap() end
-        end, -66)
+        end, -66, {
+            { "Minimap coin button", 0.94, 0.78, 0.33 },
+            { "A coin on the minimap that opens the shop.", 0.91, 0.85, 0.69 },
+            { "Hiding it leaves /gps as the way in.", 0.62, 0.58, 0.47 },
+        })
 
         toggle("Collect items from bags", function()
             return ns.DB.Get().settings.autoCollect ~= false
         end, function(value)
             ns.DB.Get().settings.autoCollect = value
-        end, -102)
+        end, -102, {
+            { "Collect items from bags", 0.94, 0.78, 0.33 },
+            { "Copies what you loot into the shop's shelves as a virtual piece worth credits.",
+                0.91, 0.85, 0.69 },
+            { "Your real items are never moved, sold or touched.", 0.62, 0.58, 0.47 },
+        })
 
         toggle("Salesperson works the queue", function()
             return ns.DB.Get().settings.autoSell ~= false
         end, function(value)
             ns.DB.Get().settings.autoSell = value
-        end, -138)
+        end, -138, {
+            { "Salesperson works the queue", 0.94, 0.78, 0.33 },
+            { "With a salesperson hired, they sell for one waiting customer per shop day while you are busy.",
+                0.91, 0.85, 0.69 },
+            { "No salesperson, no automatic sales, however this is set.", 0.62, 0.58, 0.47 },
+        })
 
         toggle("Pause the simulation", function()
             return ns.DB.Get().settings.paused == true
         end, function(value)
             ns.DB.Get().settings.paused = value
             ns.UI.Refresh()
-        end, -174)
+        end, -174, {
+            { "Pause the simulation", 0.94, 0.78, 0.33 },
+            { "Stops the shop clock: arrivals, rent, wages, market drift and the back room table all wait.",
+                0.91, 0.85, 0.69 },
+            { "Nothing is lost or charged while it is paused.", 0.62, 0.58, 0.47 },
+        })
 
         local nextArrivalMode = { Animated = "Compact", Compact = "Off", Off = "Animated" }
         local function arrivalMode()
@@ -97,6 +130,14 @@ ns.UI.Tabs.settings = {
             self:SetLabel(value)
         end, "neutral")
         arrivalButton:SetPoint("TOPRIGHT", -12, -232)
+        W.Tip(arrivalButton, function()
+            return {
+                { "Arrival notification", 0.94, 0.78, 0.33 },
+                { "Animated slides a card in; Compact is one line; Off leaves only the chat notice.",
+                    0.91, 0.85, 0.69 },
+                { "Customers arrive either way; this only changes how you are told.", 0.62, 0.58, 0.47 },
+            }
+        end)
 
         local nextPace = { Normal = "Fast", Fast = "Relaxed", Relaxed = "Normal" }
         local paceLabel = W.Text(options, "Customer arrival pace", 11, T.colors.parchment)
@@ -106,6 +147,18 @@ ns.UI.Tabs.settings = {
             ns.UI.Refresh()
         end, "neutral")
         paceButton:SetPoint("TOPRIGHT", -12, -262)
+        W.Tip(paceButton, function()
+            local _, multiplier = ns.Shop.ArrivalPace()
+            return {
+                { "Customer arrival pace", 0.94, 0.78, 0.33 },
+                { "Fast: a customer every base interval. Normal: twice that. Relaxed: four times.",
+                    0.91, 0.85, 0.69 },
+                { string.format("Right now that is one every %d seconds.", ns.Shop.ArrivalInterval()),
+                    0.85, 0.82, 0.7 },
+                { "The A-board shortens the wait on top of this; it does not change the setting.",
+                    0.62, 0.58, 0.47 },
+            }
+        end)
 
         local scaleLabel = W.Text(options, "Window scale", 11, T.colors.parchment)
         scaleLabel:SetPoint("TOPLEFT", 12, -208)
@@ -124,8 +177,18 @@ ns.UI.Tabs.settings = {
         end
 
         local minus = W.Button(options, "−", 30, 22, function() applyScale(-0.05) end, "neutral")
+        W.Tip(minus, function()
+            return { { "Window scale", 0.94, 0.78, 0.33 },
+                { "Smaller, from 80% to 120%. Useful when the shop overlaps the action bar.",
+                    0.91, 0.85, 0.69 } }
+        end)
         minus:SetPoint("TOPLEFT", 250, -204)
         local plus = W.Button(options, "+", 30, 22, function() applyScale(0.05) end, "neutral")
+        W.Tip(plus, function()
+            return { { "Window scale", 0.94, 0.78, 0.33 },
+                { "Larger, from 80% to 120%. Text inside scales with the window, so 120% is easier to read.",
+                    0.91, 0.85, 0.69 } }
+        end)
         plus:SetPoint("TOPLEFT", 286, -204)
 
         toggle("Questing auto-sell (1/3 max offer)", function()

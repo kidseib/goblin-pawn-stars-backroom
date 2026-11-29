@@ -707,3 +707,29 @@ every sale, spawn and tab switch, so no timer was added.
 
 **Next.** Settings is the last tab where a label has to carry all the meaning; then a performance
 pass and the 2.2.0 release paperwork.
+
+## Iteration 21 — the settings screen says what each switch does
+
+**Why.** Settings is the one tab where a wrong guess costs the player their place: a two-word
+label is all that stands between them and a change they cannot see, undo or explain. "Pause the
+simulation" in particular had no stated scope, and "Customer arrival pace" had no stated scale —
+Fast/Normal/Relaxed are ×1/×2/×4 on the base interval, which no player could have known.
+
+**Changed.**
+- `UI/Tabs/Settings.lua`: the toggle helper takes an optional tip and applies it to both the row
+  and its button. Every toggle now states its scope: sound, the minimap coin, bag collection
+  ("your real items are never moved, sold or touched"), the salesperson's queue work (and that
+  without one nothing sells itself), and pause ("stops the shop clock: arrivals, rent, wages,
+  market drift and the back room table all wait").
+- Arrival notification explains the three modes and that they change only how you are told;
+  arrival pace states the ×1/×2/×4 rule and the current interval in seconds; both scale buttons
+  explain the 80–120% range and that text scales with the window.
+
+**Results.** `npm run check` OK (76 files); `npm test` 129 passed, 0 failed, UI smoke green.
+
+**Known issues.** The pause tooltip's scope is derived from `Clock.IsPaused` gating the single
+clock; every subsystem listed reads that clock, but a future subsystem that keeps its own timer
+would make the sentence a lie, so it belongs in the compatibility checklist.
+
+**Next.** Performance: measure a full tab refresh with the existing `ns.Perf` hook, record the
+numbers, and only then decide whether anything needs reshaping.

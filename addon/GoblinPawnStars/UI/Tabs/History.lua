@@ -8,6 +8,18 @@ local U = ns.Util
 local T = ns.Theme
 local W = ns.Widgets
 
+-- A filter that hides everything still has to say what it is hiding. "Nothing
+-- in the ledger" under the Sales button reads as a bug; the reason reads as an
+-- empty shop.
+local EMPTY = {
+    all = "Nothing in the ledger yet. Sell something, or buy something shiny.",
+    sale = "No sales yet. A sale is logged when a customer actually buys.",
+    purchase = "No purchases yet. Stock arrives through the market or the wholesaler.",
+    expense = "No expenses yet. Rent, wages and fines have not come due.",
+    market = "No market events yet. Prices start moving once the shop has been open a while.",
+    achievement = "No achievements yet. The Achievements tab lists what is still out there.",
+}
+
 local FILTERS = {
     { key = "all", label = "All" },
     { key = "sale", label = "Sales" },
@@ -21,13 +33,14 @@ ns.UI.Tabs.history = {
     title = "History",
     icon = "Interface\\Icons\\INV_Misc_Note_01",
     Create = function(parent)
-        local ui = { rows = {}, filter = "all" }
+        local ui = { rows = {}, filter = "all", page = 1 }
 
         local filterButtons = {}
         local offset = 0
         for _, filter in ipairs(FILTERS) do
             local button = W.Button(parent, filter.label, 96, 24, function(_, self)
                 ui.filter = filter.key
+                ui.page = 1
                 for key, other in pairs(filterButtons) do
                     other:SetTone(key == filter.key and "gold" or "neutral")
                 end
@@ -59,15 +72,52 @@ ns.UI.Tabs.history = {
 
         local list = W.Panel(parent, "panel")
         list:SetPoint("TOPLEFT", 0, -32)
-        list:SetPoint("BOTTOMRIGHT", 0, 0)
+        list:SetPoint("BOTTOMRIGHT", 0, 22)
 
         local scroll, content = W.Scroll(list)
         scroll:SetPoint("TOPLEFT", 6, -8)
         scroll:SetPoint("BOTTOMRIGHT", -6, 6)
         ui.scroll = scroll
 
+        -- The ledger keeps 250 entries and a page holds sixty. A footer that counts
+        -- and pages them is the difference between "the ledger is short" and "there
+        -- is more ledger"; the player should never have to guess which they are seeing.
+        local footer = W.Create(parent, "Frame")
+        footer:SetPoint("BOTTOMLEFT", 0, 3)
+        footer:SetPoint("BOTTOMRIGHT", 0, 3)
+        footer:SetHeight(16)
+        ui.footer = footer
+
+        ui.newer = W.Button(footer, "< Newer", 74, 16, function()
+            if ui.page <= 1 then return end
+            ui.page = ui.page - 1
+            ui.Refresh()
+        end, "neutral")
+        ui.newer:SetPoint("LEFT", 0, 0)
+
+        ui.older = W.Button(footer, "Older >", 74, 16, function()
+            ui.page = ui.page + 1
+            ui.Refresh()
+        end, "neutral")
+        ui.older:SetPoint("RIGHT", 0, 0)
+
+        ui.pageLabel = W.Text(footer, "", 10, T.colors.muted)
+        ui.pageLabel:SetPoint("CENTER", 0, 0)
+        ui.pageLabel:SetWidth(180)
+        ui.pageLabel:SetJustifyH("CENTER")
+
+        local pageTip = {
+            { "Ledger pages", 0.94, 0.78, 0.33 },
+            { "Sixty entries fit a page; Newer and Older walk the rest.", 0.91, 0.85, 0.69 },
+            { "The ledger keeps the last 250 entries. The lifetime totals above keep counting.",
+                0.62, 0.58, 0.47 },
+        }
+        W.Tip(ui.newer, pageTip)
+        W.Tip(ui.older, pageTip)
+
         local ROW_HEIGHT = 38
-        for index = 1, 60 do
+        local PAGE = 60
+        for index = 1, PAGE do
             local row = W.Create(content, "Frame")
             row:SetHeight(ROW_HEIGHT - 4)
             row:SetPoint("TOPLEFT", 0, -(index - 1) * ROW_HEIGHT)
@@ -144,7 +194,12 @@ ns.UI.Tabs.history = {
         ui.empty:SetWordWrap(true)
 
         function ui.Refresh()
-            local entries = ns.History.List(ui.filter, #ui.rows)
+            local total = ns.History.Count(ui.filter)
+            local pages = math.max(1, math.ceil(total / PAGE))
+            if ui.page > pages then ui.page = pages end
+            if ui.page < 1 then ui.page = 1 end
+            local offset = (ui.page - 1) * PAGE
+            local entries = ns.History.List(ui.filter, PAGE, offset)
             local db = ns.DB.Get()
             ui.summary:SetText(string.format("Lifetime: %s earned · %s spent · %s expenses",
                 U.comma(db.stats.earned or 0), U.comma(db.stats.spent or 0), U.comma(db.stats.expenses or 0)))
@@ -179,8 +234,18 @@ ns.UI.Tabs.history = {
                 end
             end
 
-            ui.empty:SetShown(#entries == 0)
-            scroll:SetContentHeight(math.max(shown * 38 + 8, 40))
+            ui.empty:SetShown(total == 0)
+            ui.empty:SetText(EMPTY[ui.filter] or EMPTY.all)
+            scroll:SetContentHeight(math.max(shown * ROW_HEIGHT + 8, 40))
+
+            if total == 0 then
+                ui.pageLabel:SetText("No entries")
+            else
+                ui.pageLabel:SetText(string.format("%d-%d of %d",
+                    offset + 1, offset + shown, total))
+            end
+            ui.newer:SetState(ui.page > 1)
+            ui.older:SetState(ui.page < pages)
         end
 
         return ui

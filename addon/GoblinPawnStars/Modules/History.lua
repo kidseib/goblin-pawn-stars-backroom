@@ -26,16 +26,35 @@ function H.Add(entry)
     return entry
 end
 
-function H.List(kind, limit)
+-- Newest first. `offset` skips that many matches before collecting, which is
+-- how the ledger reaches page two without copying the save into another list.
+function H.List(kind, limit, offset)
     local db = DB.Get()
     local list = {}
+    local skip = tonumber(offset) or 0
     for _, entry in ipairs(db.history) do
         if not kind or kind == "all" or entry.kind == kind then
-            list[#list + 1] = entry
-            if limit and #list >= limit then break end
+            if skip > 0 then
+                skip = skip - 1
+            else
+                list[#list + 1] = entry
+                if limit and #list >= limit then break end
+            end
         end
     end
     return list
+end
+
+-- How many entries a filter would show, so a pager can say "of 137" without
+-- building the list it is counting.
+function H.Count(kind)
+    local db = DB.Get()
+    if not kind or kind == "all" then return #db.history end
+    local total = 0
+    for _, entry in ipairs(db.history) do
+        if entry.kind == kind then total = total + 1 end
+    end
+    return total
 end
 
 function H.Clear()

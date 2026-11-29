@@ -1,0 +1,112 @@
+name: release-dev
+
+# Publishes every validated addon change on the development branch as a fresh
+# non-draft GitHub prerelease. It never overwrites a release: an existing tag or
+# release for the resolved version stops the run instead of replacing it.
+#
+# Note: a commit pushed with the repository's GITHUB_TOKEN does not start another
+# workflow run, so this file itself must be added by a normal user/app push, and a
+# bump commit it pushes will not re-trigger it (which is what we want).
+on:
+  push:
+    branches:
+      - dev/2.1-back-room
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-dev
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Validate
+        run: npm run verify
+
+      - name: Resolve the version to ship
+        id: version
+        run: |
+          set -euo pipefail
+          toc=addon/GoblinPawnStars/GoblinPawnStars.toc
+          version="$(sed -n 's/^## Version:[[:space:]]*//p' "$toc" | head -1 | tr -d '\r')"
+          echo "TOC version: $version"
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            if git diff --quiet "v$version" HEAD -- addon/; then
+              echo "addon is unchanged since v$version; nothing to publish"
+              echo "ship=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "addon changed under v$version; bumping the patch version"
+            version="$(node tools/bump_version.js patch)"
+            git config user.name "goblin-pawn-stars bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add package.json addon/GoblinPawnStars/GoblinPawnStars.toc \
+              addon/GoblinPawnStars/Core/Bootstrap.lua
+            git commit -m "chore(release): $version (automatic patch bump)"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi
+          echo "shipping $version"
+          echo "ship=true" >> "$GITHUB_OUTPUT"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Package and check the archive
+        if: steps.version.outputs.ship == 'true'
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          npm run package
+          zip="dist/GoblinPawnStars-$version.zip"
+          test -s "$zip"
+          roots="$(unzip -Z1 "$zip" | cut -d/ -f1 | sort -u | tr '\n' ' ')"
+          test "$roots" = "GoblinPawnStars "
+          unzip -p "$zip" GoblinPawnStars/GoblinPawnStars.toc \
+            | grep -q "^## Version: $version$"
+          files="$(unzip -Z1 "$zip" | wc -l)"
+          echo "archive has $files entries under a single GoblinPawnStars/ root"
+
+      - name: Tag and publish the prerelease
+        if: steps.version.outputs.ship == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="${{ steps.version.outputs.version }}"
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "release $tag already exists; refusing to overwrite it"
+            exit 0
+          fi
+          git config user.name "goblin-pawn-stars bot"
+          git config user.email "bot@users.noreply.github.com"
+          previous="$(git describe --tags --abbrev=0 "HEAD^" 2>/dev/null || true)"
+          git tag -a "$tag" -m "Goblin Pawn Stars $version"
+          git push origin "refs/tags/$tag"
+          node tools/release_notes.js "$version" ${previous:+"$previous"} > /tmp/notes.md
+          ( cd dist && sha256sum "GoblinPawnStars-$version.zip" \
+              > "GoblinPawnStars-$version.zip.sha256" )
+          gh release create "$tag" \
+            --prerelease \
+            --verify-tag \
+            --title "Goblin Pawn Stars $version" \
+            --notes-file /tmp/notes.md \
+            "dist/GoblinPawnStars-$version.zip" \
+            "dist/GoblinPawnStars-$version.zip.sha256"
+          gh release view "$tag" --json tagName,isDraft,isPrerelease,assets \
+            --jq '"published \(.tagName) draft=\(.isDraft) prerelease=\(.isPrerelease) assets=\(.assets | map(.name) | join(","))"'

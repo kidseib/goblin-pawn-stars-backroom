@@ -21,7 +21,7 @@ let ride, tables that unlock with the shop, and numbers that explain themselves.
   so a ride can never mint credits, and a reload mid-pot restores the pending pot or
   drops it when a hand is live, never both.
 - **Four tables with their own openings and standing.** The Dock (50 gc, opening 100),
-  Sable's table (200, 100), the Fence (500, 60) and the Baron's own table (1,000, 40,
+  Sable's table (200, 100), the Fence (800, 60) and the Baron's own table (3,000, 40,
   tier 4) each set the ceiling at which the hand starts, so the deep end is a real
   gamble rather than a bigger version of the shallow end. The rules line and the range
   bar follow the table you are sitting at.

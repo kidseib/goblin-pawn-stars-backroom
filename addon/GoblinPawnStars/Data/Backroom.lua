@@ -99,6 +99,10 @@ ns.Data.Backroom = {
             "The die comes up one. {name} smiles for the first time tonight.",
             "\"Bad number,\" {name} says, and means it.",
         },
+        cap = {
+            "{name} looks at the pot, then at the ceiling. \"I will not cover that. Take it and go.\"",
+            "The felt is carrying more than the room is worth. {name} spreads both hands: no more riding.",
+        },
         walk = {
             "You leave the stake on the felt and stand up. {name} lets you.",
             "\"Sensible,\" {name} says. \"Boring, but sensible.\"",

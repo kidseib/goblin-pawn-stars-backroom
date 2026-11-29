@@ -4353,6 +4353,32 @@ function D.Run()
         end)
     end)
 
+    test("a pot past the house limit can be taken but not ridden", function()
+        withScratch(function(scratch)
+            scratch.credits = 5000
+            scratch.tier = 4
+            scratch.campaign.paid = 2
+            local room = scratch.backroom
+            room.rung = 4
+            room.lastStake = 3000
+            room.live = false
+            room.pending = ns.Backroom.RideCap() + 1
+            room.stake = 0
+        end, function(scratch)
+            local pending = scratch.backroom.pending
+            expectEqual(ns.Backroom.RideCap(), 100000, "the house limit moved without a decision")
+            local allowed, why = ns.Backroom.CanRide()
+            expect(not allowed, "a pot past the limit was offered as a ride")
+            expect(type(why) == "string" and why ~= "", "the refusal had no reason")
+            local ok = ns.Backroom.Ride()
+            expect(not ok, "riding past the limit was allowed")
+            expectEqual(ns.Backroom.Pending(), pending, "a refused ride disturbed the pot")
+            expectEqual(ns.DB.Get().credits, 5000, "a refused ride touched the wallet")
+            expect(ns.Backroom.Take(), "the pot could not be taken")
+            expectEqual(ns.DB.Get().credits, 5000 + pending, "taking a capped pot paid the wrong amount")
+        end)
+    end)
+
     test("a junk back room is scrubbed and cannot be played", function()
         local junk = ns.DB.Normalize({ backroom = {
             unlocked = "yes", live = true, stake = -50, max = 0,

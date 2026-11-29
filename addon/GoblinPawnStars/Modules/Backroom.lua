@@ -316,16 +316,37 @@ function B.Take()
     return true, pending
 end
 
+--- The biggest pot this room will put back on the felt. A ride chain multiplies
+--  the stake by 1.84 a win, so it passes this ceiling after roughly a dozen wins
+--  at the Baron's table. The cap is not a punishment: it is the point where the
+--  table stops covering the bet and the player has to take the money.
+function B.RideCap()
+    return MAX_STAKE
+end
+
+--- Whether the pot on the felt can be ridden again, and why not when it cannot.
+function B.CanRide()
+    local s = state()
+    if not s then return false, "The back room is not ready." end
+    local pending = math.max(0, math.floor(tonumber(s.pending) or 0))
+    if pending <= 0 then return false, "Nothing is on the felt to ride." end
+    if s.live then return false, "A hand is already open." end
+    if pending > MAX_STAKE then
+        return false, string.format("The house will not cover a pot over %s gc. Take it.",
+            U.comma(MAX_STAKE))
+    end
+    return true
+end
+
 --- Puts the pot back on the felt as the next stake. No credit moves: the money
 --  was never in the wallet, it is simply staked again for another hand, which
 --  is why riding can never create credits.
 function B.Ride()
     local s = state()
     if not s then return false, "The back room is not ready." end
+    local allowed, why = B.CanRide()
+    if not allowed then return false, why end
     local pending = math.max(0, math.floor(tonumber(s.pending) or 0))
-    if pending <= 0 then return false, "Nothing is on the felt to ride." end
-    if pending > MAX_STAKE then return false, "That pot is more than this table will cover." end
-    if s.live then return false, "A hand is already open." end
     s.pending = 0
     s.live = true
     s.stake = pending

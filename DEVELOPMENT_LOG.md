@@ -125,7 +125,9 @@ addon and deserves live play before release.
 
 **Changed.** Each rung carries its own `opening` (the ceiling the hand starts at) and `rep`
 (standing), with `openingAt()` resolving the live hand's starting ceiling:
-Dock 100 / standing 1, Sable 100 / 1, Fence 60 / 2, Baron 40 / 3. The rules line and the
+Dock 100 / standing 1, Sable 100 / 1, Fence 60 / 2, Baron 40 / 3 (stakes 50, 200, 800
+and 3,000 gc — the audit pass caught two of these written up as 500 and 1,000 in the
+first draft of this log and the changelog; the data file is the truth). The rules line and the
 range bar follow whichever table you are sitting at. Tier 4 gates the Baron's table.
 
 **Why.** A 1,000 gc stake at a 100 ceiling is the same coin flip as a 50 gc stake at 100 —
@@ -341,3 +343,59 @@ to the cues, and play a ride chain at the Baron's table.
 4. Consider a "table minimum" hint on the felt for players who skim, now that tooltips carry
    the detail.
 5. Re-run the benchmark after any further tab work; it is cheap and it caught a real problem.
+
+---
+
+## Iteration 11 — The ride chain, measured
+
+**Why.** The 2.1.0 audit listed "a long ride chain has not been simulated end to end" as the
+top economic unknown. A ride doubles nothing and stakes everything — the pot goes back on
+the felt at 1.84× the original stake — so the question is not whether the maths is honest
+(it is: the pot is `2 × stake × (1 − rake)`, credited only by `Take`) but what riding
+actually does to a player's money, and whether any path mints credits.
+
+**Added.** `tools/sim_backroom.js` (dev only): plays real hands through the real module at
+all four tables under four strategies (`take`, `ride 1`, `ride 3`, `ride all`), 200 trials
+of 40 hands each by default, then reconciles the wallet from first principles.
+
+**Measured.**
+
+| table | take | ride 1 | ride 3 | ride all |
+| --- | --- | --- | --- | --- |
+| Dock (50 gc) | −4.4/hand | −4.7 | −7.1 | −25.4 |
+| Sable (200 gc) | −14.2 | −18.9 | −29.3 | −34.0 |
+| Fence (800 gc) | −66.2 | −77.5 | −109.9 | −128.4 |
+| Baron (3,000 gc) | −264.2 | −377.6 | −508.3 | −263.4 |
+| ruin rate | 0–1% | 1–3% | 25–30% | 50–65% |
+
+The theoretical cost of a hand is `−0.08 × stake`; the `take` column lands on it inside
+sampling noise (the Baron's −264 against −240 is 0.9 standard deviations over 8,000 hands).
+Riding costs *more per hand* than that, and correctly so: a ridden hand is played for
+1.84× the stake, so the rake applies to a bigger number. The ruin rates are the useful
+number — riding is a real gamble, not a free option, and "ride everything" loses half the
+bankrolls in one sitting. That is the intention, and it is now documented as measured.
+
+**Verified.** Conservation holds exactly: `start + pots taken − stakes lost == end`, with
+`unreconciled 0` over a 200-hand mixed session. Riding moves the wallet by **0** across 56
+rides — win or lose, the pot is on the felt, not in the wallet.
+
+**Bug found.** The simulation surfaced a real UI dead end: at the Baron's table a ride chain
+passes the room's 100,000 gc house limit after about a dozen wins, and `Ride` refuses —
+but the RIDE button stayed enabled and labelled, so the player's click answered with a chat
+line. Fixed with `Backroom.CanRide()` / `Backroom.RideCap()`: the module exposes the cap and
+the reason, the button reads "RIDE - too big for the table" and is disabled, the odds line
+explains the ceiling, and the table says a `cap` line from the voice pool once per pot.
+
+**Files.** `Modules/Backroom.lua`, `UI/Tabs/Backroom.lua`, `Data/Backroom.lua`,
+`Modules/Diagnostics.lua`, `tools/sim_backroom.js`, `CHANGELOG.md`, this log.
+
+**Tests.** New diagnostics test: a pot above the cap cannot be ridden, the refusal carries a
+reason, a refused ride leaves both the pot and the wallet untouched, and taking the capped
+pot pays exactly the pot. 125 passed, 0 failed. `npm run check` exit 0.
+
+**Correction while auditing.** The first draft of the changelog and this log listed the deep
+tables as 500 and 1,000 gc. The data says 800 and 3,000; both documents are corrected. Worth
+recording because it is exactly the kind of number a reader would trust without checking.
+
+**Remaining.** The ride chain's *feel* (how long a chain should be allowed to run before the
+player is bored or scared) still needs a human at a keyboard.

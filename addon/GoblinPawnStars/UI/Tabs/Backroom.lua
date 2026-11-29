@@ -405,12 +405,29 @@ ns.UI.Tabs.backroom = {
                 ui.turn:SetText("the pot is on the felt - take it or ride it")
                 ui.rollButton:SetLabel(string.format("TAKE %s gc", U.comma(pending)))
                 ui.rollButton:SetState(true)
-                ui.walkButton:SetLabel(string.format("RIDE %s gc", U.comma(pending)))
-                ui.walkButton:SetState(true)
-                ui.walkButton:SetTone("danger")
-                ui.odds:SetText(string.format(
-                    "Riding pays %s gc if the next hand holds (pot %s less %s house); lose and the felt takes it all.",
-                    U.comma(rideOdds.payout), U.comma(rideOdds.gross), U.comma(rideOdds.rake)))
+                -- A ride chain multiplies the pot by 1.84 a win; past the cap the
+                -- table refuses. Say that on the button instead of letting it
+                -- look live and then answer with a chat line.
+                local canRide = ns.Backroom.CanRide()
+                ui.walkButton:SetLabel(canRide
+                    and string.format("RIDE %s gc", U.comma(pending))
+                    or string.format("RIDE - too big for the table"))
+                ui.walkButton:SetState(canRide or false)
+                ui.walkButton:SetTone(canRide and "danger" or "neutral")
+                if canRide then
+                    ui.odds:SetText(string.format(
+                        "Riding pays %s gc if the next hand holds (pot %s less %s house); lose and the felt takes it all.",
+                        U.comma(rideOdds.payout), U.comma(rideOdds.gross), U.comma(rideOdds.rake)))
+                else
+                    ui.odds:SetText(string.format(
+                        "The pot is past the %s gc the house will cover. Take it - that is the whole point of getting this far.",
+                        U.comma(ns.Backroom.RideCap())))
+                    -- Say it once per pot, not once per second.
+                    if ui.__capPot ~= pending then
+                        ui.__capPot = pending
+                        ui.talk = ns.Backroom.Line("cap", { name = (rung and rung.name) or "The house" })
+                    end
+                end
             elseif sitting then
                 ui.turn:SetText("the die is yours - throw it")
                 ui.rollButton:SetLabel("ROLL")

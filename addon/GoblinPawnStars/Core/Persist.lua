@@ -37,6 +37,7 @@ local function defaults()
         employees = {},
         achievements = {},
         history = {},
+        historyRollup = {},
         stats = {
             playtime = 0,
             sales = 0,
@@ -242,6 +243,33 @@ local function normalize(db)
     -- Arrays must stay arrays even after a broken/empty import.
     if type(db.inventory) ~= "table" then db.inventory = {} end
     if type(db.history) ~= "table" then db.history = {} end
+
+    -- Per-day ledger totals. Only numbers, only known fields, and the counts are
+    -- clamped: a hand-edited or half-written bucket must not be able to poison the
+    -- day's arithmetic the way a string would.
+    if type(db.historyRollup) ~= "table" then db.historyRollup = {} end
+    local cleanRollup, keptDays = {}, 0
+    for key, bucket in pairs(db.historyRollup) do
+        if type(key) == "string" and key ~= "" and type(bucket) == "table" and keptDays < 200 then
+            keptDays = keptDays + 1
+            local row = {
+                count = math.max(0, math.floor(tonumber(bucket.count) or 0)),
+                net = math.floor(tonumber(bucket.net) or 0),
+                sale = math.max(0, math.floor(tonumber(bucket.sale) or 0)),
+                purchase = math.max(0, math.floor(tonumber(bucket.purchase) or 0)),
+                expense = math.max(0, math.floor(tonumber(bucket.expense) or 0)),
+                market = math.max(0, math.floor(tonumber(bucket.market) or 0)),
+                achievement = math.max(0, math.floor(tonumber(bucket.achievement) or 0)),
+            }
+            cleanRollup[key] = row
+        end
+    end
+    db.historyRollup = cleanRollup
+
+    -- Detail above the cap is folded into the day totals rather than dropped, so
+    -- an imported or older save keeps what it earned even though the entry list
+    -- has to shrink. Prune only folds what is over the cap; it is idempotent.
+    if ns.History and ns.History.Prune then pcall(ns.History.Prune, db) end
     if type(db.achievements) ~= "table" then db.achievements = {} end
     if type(db.employees) ~= "table" then db.employees = {} end
     if type(db.upgrades) ~= "table" then db.upgrades = {} end

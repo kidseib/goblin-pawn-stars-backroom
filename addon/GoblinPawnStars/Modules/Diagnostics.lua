@@ -3620,6 +3620,81 @@ function D.Run()
         end)
     end)
 
+    test("pruning the ledger folds old entries into daily totals", function()
+        withScratch(nil, function(scratch)
+            scratch.history = {}
+            scratch.historyRollup = {}
+            local earned, spent = scratch.stats.earned, scratch.stats.spent
+            for index = 1, 400 do
+                ns.History.Add({
+                    kind = "sale",
+                    text = "sale " .. index,
+                    amount = 7,
+                    day = "2026-01-01",
+                })
+            end
+
+            local cap = ns.History.Limits()
+            expectEqual(#scratch.history, cap, "the ledger grew past its cap")
+            local bucket = scratch.historyRollup["2026-01-01"]
+            expect(bucket, "the folded entries left no daily total behind")
+            expectEqual(bucket.count, 400 - cap, "the folded entries were not counted")
+            expectEqual(bucket.net, (400 - cap) * 7, "the folded entries lost their credits")
+            expectEqual(bucket.sale, 400 - cap, "the folded day forgot they were sales")
+
+            -- Pruning is bookkeeping about where an entry lives, never about what
+            -- the shop earned: the lifetime counters must not move a credit.
+            expectEqual(scratch.stats.earned, earned, "pruning touched lifetime earnings")
+            expectEqual(scratch.stats.spent, spent, "pruning touched lifetime spending")
+            expectEqual(ns.History.List("sale", 1)[1].text, "sale 400",
+                "pruning kept the wrong end of the ledger")
+            local newest = ns.History.Days(1)[1]
+            expect(newest and newest.day == "2026-01-01", "the daily totals are not readable")
+        end)
+    end)
+
+    test("an oversized imported save is trimmed into totals, not truncated", function()
+        local big = {}
+        for index = 1, 300 do
+            big[index] = {
+                kind = "expense",
+                text = "bill " .. index,
+                amount = -3,
+                day = "2026-02-0" .. ((index % 9) + 1),
+            }
+        end
+
+        local repaired = ns.DB.Normalize({
+            history = big,
+            historyRollup = {
+                bad = "junk",
+                ["2026-02-01"] = { count = "4", net = "-12", expense = 4, junk = 9 },
+            },
+        })
+
+        expectEqual(#repaired.history, 250, "the imported ledger was not trimmed to its cap")
+        local folded, kept = 0, 0
+        for _, bucket in pairs(repaired.historyRollup) do
+            folded = folded + (tonumber(bucket.count) or 0)
+            kept = kept + 1
+        end
+        -- 300 entries, 250 kept, 50 folded, plus the four already in the day's bucket.
+        expectEqual(folded, 54, "the trimmed entries were lost instead of folded")
+        expectEqual(kept, 9, "the roll-up days were not normalized")
+        expectEqual(repaired.historyRollup.bad, nil, "a junk roll-up bucket survived normalization")
+
+        -- Every folded entry is an expense of 3 credits, and the four already in
+        -- the bucket were too, so the folded credits must add up exactly.
+        local net = 0
+        for _, bucket in pairs(repaired.historyRollup) do
+            net = net + (tonumber(bucket.net) or 0)
+            expect((tonumber(bucket.count) or 0) >= (tonumber(bucket.expense) or 0),
+                "a roll-up bucket keeps fewer entries than expenses")
+            expectEqual(bucket.junk, nil, "an unknown roll-up field survived normalization")
+        end
+        expectEqual(net, -3 * 54, "the folded credits did not add up")
+    end)
+
     test("a dismissal reads as the shopkeeper's choice, not the customer's patience", function()
         withScratch(nil, function(scratch)
             scratch.shop.waiting = {}

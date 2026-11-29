@@ -86,24 +86,18 @@ local function announceSession()
         ns.Inventory.Count(), ns.Inventory.Capacity()))
 end
 
--- What changed in this build, in one line. The save already records the version
--- that was last logged in with, so the comparison needs nothing new, and the
--- login below overwrites it immediately: the line can fire on the first login
--- after an update and never again for that version.
-local CHANGE_NOTES = {
-    ["2.8.0"] = "the room says what it thinks of you, and the ledger marks the week",
-    ["2.9.0"] = "a damaged or imported save is repaired on load instead of crashing the shop",
-    ["2.10.0"] = "the bag watcher now builds its event frame once, so a bag change costs one scan",
-    ["2.11.0"] = "every table in the back room now reacts to a hand in its own voice",
-}
-
+-- What changed in this build, in one line. The sentence itself lives in
+-- Data/Changelog.lua so the welcome card and this line cannot drift apart (they
+-- did: the card stopped at 1.7.5 while this line ran to 2.11.0). The save already
+-- records the version last logged in with, and the login below overwrites it, so
+-- the line fires on the first login after an update and never again for it.
 function C.UpgradeNote(db)
     if type(db) ~= "table" then return nil end
     local previous = db.lastSession and db.lastSession.version
     if type(previous) ~= "string" or previous == "" then return nil end
     if previous == ns.VERSION then return nil end
     local line = string.format("|cff7bd66bUpdated|r · v%s → v%s", previous, ns.VERSION)
-    local note = CHANGE_NOTES[ns.VERSION]
+    local note = ns.Changelog and ns.Changelog.Line(ns.VERSION)
     if note then line = line .. " · " .. note end
     return line
 end

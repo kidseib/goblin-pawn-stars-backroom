@@ -1412,3 +1412,15 @@ per rung, never another pool's line, never another table's name, Nib and unknown
 `153 passed, 1 failed` on the 2.10.0 tree, `154 passed, 0 failed` after. `npm run check` exit 0 (76
 files, 27,507 lines), smoke green, `bench: PASS - 14.3 us/call`. TESTING.md gains step 25. Shipped as
 v2.11.0.
+
+## Iteration 45 — the update card says what changed
+
+`UI/WelcomeFrame.lua` had kept its own `WHATS_NEW` table, last touched at 1.7.5, so every release since
+showed the same generic "Polish, fixes and a smoother first ten minutes." copy while the login line
+carried a real note. Both surfaces now read one `Data/Changelog.lua` through `Modules/Changelog.lua`:
+the card shows the newest unseen note with the version transition on the subtitle, hides itself when a
+build has no note, and the login line takes its sentence from the same table. Version comparison is
+numeric, so 2.10.0 sorts above 2.9.0. Four new headless tests (154 passed, 4 failed on the 2.11.0 tree;
+158 passed, 0 failed after), plus a smoke assertion on the card's headline and bullet count. `npm run
+check` exit 0 (78 files, 27,710 lines), smoke green, `bench: PASS - 15.2 us/call`. TESTING.md gains step
+26. Shipped as v2.12.0.

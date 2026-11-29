@@ -6,6 +6,30 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.12.0] — 2026-11-29
+
+### Fixed
+- **The update card finally says what changed.** `UI/WelcomeFrame.lua` carried its own `WHATS_NEW`
+  table that stopped at **1.7.5**, so every build since then — including every 2.x release — showed the
+  same two generic lines ("Polish, fixes and a smoother first ten minutes."). The card now reads the
+  newest note you have not seen from `Data/Changelog.lua`, titled `WHAT'S NEW IN v2.12.0`, with the
+  transition (`FROM v2.11.0 TO v2.12.0`) on the subtitle line where the old card repeated its own title.
+  If a build has no note the card is not shown at all rather than filled with placeholder copy.
+- **One table instead of two.** The login line (`Modules/Clock.lua`, `CHANGE_NOTES`) and the card were
+  separate tables and had drifted by five releases. Both now read `Data/Changelog.lua` through the new
+  `Modules/Changelog.lua`, so a release note cannot exist on one surface and not the other. Version
+  comparison is numeric (`2.10.0 > 2.9.0`), not textual, and a save from a newer build is never told
+  about an "update".
+
+### Verified
+- `npm run check` exit 0 (78 files, 27,710 lines; forbidden-API audit clean); `npm test` **158 passed,
+  0 failed**; UI smoke green (and it now asserts the card's headline and bullet count); slowest tab
+  refresh 1.96 ms; `bench: PASS - 15.2 us/call, 0.91 ms per 60 rows`.
+- Four new headless tests: the changelog is one table behind both surfaces (newest entry must be this
+  build, 2–4 bullets, no duplicates, no overlong copy), the login line and the card agree, an old save is
+  caught up without inventing a version, and the card never speaks in placeholders. On the 2.11.0 tree
+  they fail — **154 passed, 4 failed** — and pass after the change.
+
 ## [2.11.0] — 2026-11-29
 
 ### Added

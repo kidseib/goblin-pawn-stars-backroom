@@ -1656,3 +1656,35 @@ conclusion success, **event `push`** on `dev/2.1-back-room`, head `a6b8525`. No 
   to `913c9131ad4f4e21e50d9e3a4bbc35655a1f2c047cafbecb74543873c7a39257`, exactly the published checksum;
   inside are one `GoblinPawnStars/` root, 101 entries, a TOC reading `## Version: 2.11.0`,
   `function B.ReactionKey`, the `win4` pool and the text of `each table reacts in its own voice`.
+
+## Iteration 45 — the update card says what changed
+
+**Why.** Backlog item two, and a placeholder in a shipped window: the splash's "what's new" card had
+not been updated since 1.7.5. A player returning after any 2.x release was told "Polish, fixes and a
+smoother first ten minutes." while the login line in chat knew the real answer. The two surfaces were
+separate tables, which is why they drifted.
+
+**Changed.**
+- `Data/Changelog.lua` (new): one entry per build this branch shipped (2.8.0 → 2.12.0) with a `line`
+  for the login message and 2–4 `bullets` for the card.
+- `Modules/Changelog.lua` (new): `Compare` (numeric dotted versions), `Line`, `Bullets`, `Since`,
+  `Newest`. `Since(previous)` answers with the newest note a save has not seen; a save on this build or
+  from a newer one gets nil, never a fake update.
+- `Modules/Clock.lua`: `CHANGE_NOTES` deleted; `UpgradeNote` asks `ns.Changelog.Line(ns.VERSION)`.
+- `UI/WelcomeFrame.lua`: `WHATS_NEW` deleted; the card's four rows are built empty and filled at show
+  time; the subtitle now carries the real transition (`FROM v2.11.0 TO v2.12.0`) instead of repeating
+  the panel title; a build with no note falls back to the introduction panel rather than filler text;
+  `Headline()` and `BulletCount()` expose what the card is saying.
+- `Modules/Diagnostics.lua`: four tests. `tools/smoke_ui.lua`: the update splash must have a headline
+  naming this version and at least two changes. `TESTING.md` step 26, version 2.12.0.
+
+**Results.** `npm run check` exit 0 — 78 files, 27,710 lines, TOC 78 files, forbidden-API audit clean;
+`npm test` **158 passed, 0 failed**; UI smoke green; slowest tab refresh 1.96 ms;
+`bench: PASS - 15.2 us/call, 0.91 ms per 60 rows`. With the two new files removed and `Clock.lua`,
+`WelcomeFrame.lua` and the TOC put back to their 2.11.0 contents, the new tests fail on that tree —
+`154 passed, 4 failed` (no changelog module; nil index; no data) — and pass again with the change.
+
+**Not verified.** No client. Nobody has looked at the card: the four-row fit, the wrap at 110
+characters and the apostrophes in "WHAT'S NEW" are the harness's building blocks, not a rendered frame.
+The smoke run builds the splash under the mock and reads its text back; it does not prove the layout, the
+font size or the animation. `TESTING.md` step 26 is the gate.

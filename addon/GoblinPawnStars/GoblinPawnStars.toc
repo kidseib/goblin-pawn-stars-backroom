@@ -4,7 +4,7 @@
 ## Author: ErrorSeib & Buffy (Codebuff)
 ## Credit: Created by ErrorSeib & Buffy (Codebuff)
 ## X-Credits: ErrorSeib & Buffy (Codebuff)
-## Version: 2.11.0
+## Version: 2.12.0
 ## SavedVariables: GoblinPawnStarsDB, GoblinPawnStarsBackups
 ## IconTexture: Interface\Icons\INV_Misc_Coin_01
 ## AddonCompartmentFunc: GoblinPawnStars_CompartmentClick
@@ -44,7 +44,9 @@ Data\MarketEvents.lua
 Data\Encounters.lua
 Data\Achievements.lua
 Data\Deed.lua
+Data\Changelog.lua
 
+Modules\Changelog.lua
 Modules\Clock.lua
 Modules\Market.lua
 Modules\Inventory.lua

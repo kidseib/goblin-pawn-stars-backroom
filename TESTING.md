@@ -402,3 +402,15 @@ slides your way") belong to Nib only; if a named table ever speaks one, this ste
 Check that no reaction names a different table (Sable must never say "the Baron"), and that the felt
 still shows the pot the hand actually paid: the numbers in the line come from the same odds the wallet
 used, so a line reading "368 gc" must sit next to a 368 gc pot.
+
+## 26. The update card says what changed
+
+Log in on a save from the previous build (set `GoblinPawnStarsDB.settings.welcomeVersion` to an older
+version, or update from a real older install). The splash opens on the "what's new" card: the headline
+reads `WHAT'S NEW IN v2.12.0`, the subtitle reads `FROM v<old> TO v2.12.0`, and the rows list real
+changes from this build — never "Polish, fixes and a smoother first ten minutes."
+
+Check the card fits: four rows, no text touching the panel border, no clipped apostrophe in the
+headline, and no row wrapping past two lines at your UI scale. Open it again with `/gps welcome` later in
+the same session: the subtitle should read `THANK YOU FOR COMING BACK` and the card should still name
+this version. A save from a *newer* build must not open the card at all.

@@ -36,98 +36,34 @@ local STEPS = {
     },
 }
 
-local WHATS_NEW = {
-    ["1.7.5"] = {
-        "Autosaves now run every five minutes, and wait until the shop and counter are idle.",
-        "A save writes one batch and leaves one journal generation on the macro list.",
-        "The red save error from a full macro list clears itself.",
-        "Settings → Save Now writes a checkpoint immediately.",
-    },
-    ["1.7.4"] = {
-        "Autosaves stop hitching: the journal no longer re-checks and deletes every chunk.",
-        "The last two saves stay on the macro list as a fallback.",
-        "Autosaves run once a minute instead of every 30 seconds.",
-    },
-    ["1.7.3"] = {
-        "Saving no longer freezes the client: the journal writes one macro at a time.",
-        "A full macro list is cleaned up instead of leaving the save stuck on error.",
-        "Pausing the shop no longer pauses the autosave.",
-    },
-    ["1.7.2"] = {
-        "Settings → Rolling backups keeps three timestamped snapshots of your shop.",
-        "Restore asks for a second click and saves the current state before replacing it.",
-        "A snapshot is read-only: it never grants credits or stock.",
-    },
-    ["1.7.1"] = {
-        "The haggling window shows the real odds of your counter before you commit.",
-        "Customers open below their limit, and the first buyer is eager to deal.",
-        "A landed sale shows the amount it paid and your new wallet total.",
-    },
-    ["1.7.0"] = {
-        "New /gps verify reads your save back and proves progress is stored.",
-        "The header shows the save state, and logging in prints a short shop summary.",
-        "Your first three customers are scripted so the opening haggle can be won.",
-        "Saving is about five times cheaper on a full stockroom, and effects no longer pile up in memory.",
-    },
-    ["1.6.5"] = {
-        "Progress and settings survive a logout again, so this screen stops reappearing.",
-        "A save can no longer overwrite a good one before the macro list is ready.",
-        "Saving starts ten seconds in, so a short session still keeps its progress.",
-    },
-    ["1.6.4"] = {
-        "Saving is crash-safe: a failed or interrupted save can no longer lose the last good run.",
-        "The journal now keeps two alternating copies and verifies every write.",
-        "A normal shop no longer loses stock to the journal size limit.",
-    },
-    ["1.6.3"] = {
-        "New /gps report prints a pasteable client, save and economy report.",
-        "The addon now remembers recent Lua errors so reports can include them.",
-        "The tier-3 shop costs 5,000 gc instead of 6,500.",
-    },
-    ["1.6.2"] = {
-        "Progress survives a logout again: the save journal fits a full shop.",
-        "The welcome screen shows once per version instead of every login.",
-        "New /gps journal shows whether saving works.",
-    },
-    ["1.6.1"] = {
-        "The minimap coin is fixed: the ring sits around the coin again instead of drifting off it.",
-        "The waiting-customer alert is a small gold pip instead of a green square.",
-    },
-    ["1.6.0"] = {
-        "Customer waits are twice as long in Fast, Normal and Relaxed.",
-        "Turn on Questing auto-sell in Settings to serve the queue while you are away from the shop.",
-        "Questing auto-sell pays one-third of the best possible manual deal.",
-    },
-    ["1.5.0"] = {
-        "Customers walk in with native WoW models. Drag the arrival card to move it.",
-        "Adjust arrival pace and notification style in Settings.",
-        "Negotiation dialogue is easier to read, and the header shows what is holding up arrivals.",
-    },
-    ["1.4.0"] = {
-        "The Deed: three cartel payments with a real ending, plus endless mode and franchise prestige.",
-        "The Curious Collection: a five-slot museum set that permanently improves offers.",
-        "Marta Copperpin: a named regular with three story visits and a permanent referral bonus.",
-        "Progress now checkpoints into macro bodies automatically, so a beta logout no longer loses the campaign.",
-    },
-    ["1.3.0"] = {
-        "Credits/min and customers/min are now visible in the header and dashboard.",
-        "The Goblin Wholesaler sells three rotating bulk lots for credits — buy low, sell high.",
-        "The salesperson now auto-sells queued customers at a lower margin instead of one hidden shop-day roll.",
-        "Tier 1 traffic is about five times faster and starts with two waiting slots, so the first half hour actually moves.",
-    },
-    ["1.2.0"] = {
-        "Guided tour: a spotlight walks you through the counter, haggling and upgrades.",
-        "Animated windows, tabs, toasts and a splash screen that actually splashes.",
-        "A Next Up card on the dashboard that always points at the most useful next move.",
-        "First-launch and update screens, replayable any time with /gps guide.",
-    },
-}
+-- The card's four rows, filled from Modules/Changelog.lua when it is shown. The
+-- old table here stopped at 1.7.5 while the login line ran to 2.11.0; one source
+-- for both surfaces is the whole point of 2.12.0.
+local updateLines = {}
 
-local function whatsNew()
-    return WHATS_NEW[ns.VERSION] or {
-        "Polish, fixes and a smoother first ten minutes.",
-        "Replay the guided tour from the splash screen or with /gps guide.",
-    }
+-- Fill the update card from the changelog. Anything the data cannot supply is
+-- left blank and hidden rather than replaced with filler: a card that says
+-- nothing is better than one that says "polish and fixes".
+local function fillNote(previous)
+    if not ns.Changelog then return nil end
+    local note = ns.Changelog.Since(previous) or ns.Changelog.Newest()
+    local bullets = note and note.bullets or nil
+    if not bullets or not updateTitle then return nil end
+    updateTitle:SetText("WHAT'S NEW IN v" .. tostring(note.version or ns.VERSION))
+    for index = 1, 4 do
+        local line = updateLines[index]
+        if line then
+            local text = bullets[index]
+            if text then
+                line:SetText("|cffffd700\194\183|r " .. text)
+                line:Show()
+            else
+                line:SetText("")
+                line:Hide()
+            end
+        end
+    end
+    return note
 end
 
 local function refresh()
@@ -173,23 +109,18 @@ local function buildUpdatePanel(parent)
     panel:SetPoint("TOPRIGHT", -20, -150)
     panel:SetHeight(150)
 
-    updateTitle = W.Text(panel, "WHAT'S NEW IN v" .. ns.VERSION, 11, T.colors.gold)
+    updateTitle = W.Text(panel, "", 11, T.colors.gold)
     updateTitle:SetPoint("TOPLEFT", 14, -12)
     updateTitle:SetPoint("TOPRIGHT", -14, -12)
 
-    local lines = whatsNew()
     for index = 1, 4 do
         local line = W.Text(panel, "", 11, T.colors.parchment)
         line:SetPoint("TOPLEFT", 14, -36 - (index - 1) * 24)
         line:SetPoint("TOPRIGHT", -14, -36 - (index - 1) * 24)
         line:SetHeight(22)
         line:SetWordWrap(true)
-        if lines[index] then
-            line:SetText("|cffffd700·|r " .. lines[index])
-            line:Show()
-        else
-            line:Hide()
-        end
+        line:Hide()
+        updateLines[index] = line
     end
     return panel
 end
@@ -326,18 +257,30 @@ ns.UI.Welcome = {
     mode = "first",
     -- mode is "first" on a fresh save and "update" when a previous version was
     -- already seen. Both routes can start the guided tour.
-    Show = function(mode)
+    Show = function(mode, previous)
         if not frame then return end
         local db = DB.Get()
         mode = mode or (db.settings.welcomeVersion and "update" or "first")
         if mode ~= "update" then mode = "first" end
+        -- The version the player actually came from, when the save still knows it.
+        local fromVersion = previous or db.settings.welcomeVersion
+        if type(fromVersion) ~= "string" or fromVersion == "" or fromVersion == ns.VERSION then
+            fromVersion = nil
+        end
+        local note = nil
+        if mode == "update" then note = fillNote(fromVersion) end
+        -- No note means the card would have nothing true to say, so the splash
+        -- falls back to the introduction instead of showing an empty panel.
+        if mode == "update" and not note then mode = "first" end
         currentMode = mode
         ns.UI.Welcome.mode = mode
 
         if firstPanel then firstPanel:SetShown(mode == "first") end
         if updatePanel then updatePanel:SetShown(mode == "update") end
         title:SetText(mode == "update" and "GOBLIN PAWN STARS" or "WELCOME TO THE PAWN SHOP")
-        subtitle:SetText(mode == "update" and ("WHAT'S NEW IN v" .. ns.VERSION)
+        subtitle:SetText(mode == "update"
+            and (fromVersion and ("FROM v" .. fromVersion .. " TO v" .. ns.VERSION)
+                or "THANK YOU FOR COMING BACK")
             or "YOUR SHOP. YOUR RULES. YOUR PROFIT.")
         tourButton:SetLabel(mode == "update" and "Take the Tour" or "Take the 60-Second Tour")
         refresh()
@@ -367,13 +310,27 @@ ns.UI.Welcome = {
         -- The journal loads shortly after login on its own, so the splash never
         -- waits for it:
         -- the splash can decide immediately instead of polling for a load.
-        ns.UI.Welcome.Show(db.settings.welcomeVersion and "update" or "first")
+        ns.UI.Welcome.Show(db.settings.welcomeVersion and "update" or "first",
+            db.settings.welcomeVersion)
     end,
     IsShown = function()
         return frame and frame:IsShown() or false
     end,
     Mode = function()
         return currentMode
+    end,
+    -- What the card is actually saying, for the harness and /gps uicheck. A card
+    -- with no headline is a card that failed to find its note.
+    Headline = function()
+        return updateTitle and updateTitle:GetText() or ""
+    end,
+    BulletCount = function()
+        local count = 0
+        for index = 1, 4 do
+            local line = updateLines[index]
+            if line and (line:GetText() or "") ~= "" then count = count + 1 end
+        end
+        return count
     end,
 }
 

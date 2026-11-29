@@ -1639,3 +1639,20 @@ to be built, not to be legible at 80 % UI scale. `TESTING.md` step 25 is the gat
 published by `release-dev.yml` on the app-token commit that carries the backlog update (no dispatch and
 no workflow-token bridge for that commit, so the branch `push` trigger is what ran it). Run id, tag
 commit and the downloaded checksum are appended to this entry once the download has been checked.
+
+**Release — verified by download.** https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.11.0
+— `draft: false`, `prerelease: true`, published 2026-11-29T03:47:38Z by `release-dev` run **46221917985**,
+conclusion success, **event `push`** on `dev/2.1-back-room`, head `a6b8525`. No dispatch and no
+`workflow_dispatch` input: the branch push started it.
+- **Token path, plainly.** The code commit (`3b306ec`, "each table reacts to a hand in its own voice")
+  landed through the `ci/push110` bridge (run **46221810038**, success), i.e. pushed by a workflow
+  `GITHUB_TOKEN`, which GitHub will not let start another workflow. So the commit that *fired* the
+  release was the backlog rewrite `a6b8525`, pushed straight to `dev/2.1-back-room` with the app token.
+  That push triggered `release-dev` on its own — the first time this campaign has had a release run
+  start from a push rather than a manual dispatch.
+- Annotated tag `v2.11.0` resolves to commit `a6b8525`, the head of `dev/2.1-back-room` and two commits
+  above the code change it ships. `main` is still `8934b7f5`; v2.8.0, v2.9.0 and v2.10.0 are untouched.
+- Assets: `GoblinPawnStars-2.11.0.zip` (3,482,200 bytes) and its `.sha256`. The downloaded archive hashes
+  to `913c9131ad4f4e21e50d9e3a4bbc35655a1f2c047cafbecb74543873c7a39257`, exactly the published checksum;
+  inside are one `GoblinPawnStars/` root, 101 entries, a TOC reading `## Version: 2.11.0`,
+  `function B.ReactionKey`, the `win4` pool and the text of `each table reacts in its own voice`.

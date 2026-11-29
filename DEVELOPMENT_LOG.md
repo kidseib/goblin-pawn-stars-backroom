@@ -1741,3 +1741,19 @@ the 700 px content area, so the right column and "Stock Bags Now" clip at the wi
 "Open a Franchise (Pay)" label overflows its button and the ledger card renders empty; the back room's
 stake ladder sits under the throw cards and its right-hand stats overlap the banner; the sidebar footer
 prints the version over the "SHOP STANDING" line.
+
+**Release — verified by download.** https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.13.0
+— `draft: false`, `prerelease: true`, published 2026-11-29T06:19:00Z by `release-dev` run **46232889480**,
+conclusion success, **event `push`** on `dev/2.1-back-room`, head `36a7c9c0`. No dispatch.
+- Annotated tag `v2.13.0` (`57f367f7`) resolves to commit `36a7c9c0`, the dev head. `main` is still
+  `8934b7f5`; v2.8.0 … v2.12.0 keep their tags, assets and timestamps.
+- Assets: `GoblinPawnStars-2.13.0.zip` (3,488,365 bytes) and its `.sha256`. The downloaded archive hashes
+  to `25890397db95c3bc11d198f74784022bd023c05ab1ebe467e894dfc35b3cbfbc`, exactly the published checksum;
+  inside are one `GoblinPawnStars/` root and 103 entries, a TOC reading `## Version: 2.13.0`,
+  `function T.StyleAlpha`, `frame.baseFill = base`, the text of `the shop window cannot be read through`,
+  and the 2.13.0 changelog entry.
+- Token path: the fix, test and docs landed through the throwaway bridge `apply-116` (run 46232793791,
+  workflow token, which cannot start another workflow); the commit that fired the release, `36a7c9c0`
+  ("data: record 2.13.0 in the changelog"), was pushed with the app token and `release-dev` started on it
+  by itself. The tree at `36a7c9c0` reads `159 passed, 0 failed` locally (blob `1ce58da6` verified
+  identical to the committed file).

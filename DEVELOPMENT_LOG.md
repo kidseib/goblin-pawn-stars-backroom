@@ -636,3 +636,28 @@ changing its wording is a narrative decision, not a defect fix — noted here so
 rediscovered as a mystery.
 
 **Next.** History and Achievements: the last two tabs with no tooltip anywhere.
+
+## Iteration 18 — the ledger and the milestone list answer "what was that?"
+
+**Why.** History and Achievements were the last two tabs with no explanation anywhere. A ledger
+row showed a clock time, a sentence and an amount, and nothing else: no date, no category, no
+sign convention beyond colour. An achievement row showed a progress bar with no target in words
+and no statement of what unlocking actually gives.
+
+**Changed.**
+- `UI/Tabs/History.lua`: every row carries its own entry and explains it — the sentence, the
+  category with the **full date** (the row only has room for a clock time), the detail line, and
+  the amount signed with credits. The lifetime summary line explains what earned, spent and
+  expenses each contain, and that the visible list is bounded while the totals are not.
+- `UI/Tabs/Achievements.lua`: every milestone explains its goal, the description, exact progress
+  with a percentage, and either "Unlocked · shop title: X" or how much is left to go.
+
+**Results.** `npm run check` OK (76 files, 25,395 lines); `npm test` 128 passed, 0 failed, UI
+smoke green.
+
+**Known issues.** `History` still shows at most sixty rows and has no pagination; with the
+tooltip the last visible row is now identifiable, but older entries remain unreachable in the
+UI. Out of scope for a tooltip pass; noted for the backlog.
+
+**Next.** Dashboard stat tiles (credits, sales, best sale) are the last numbers with no
+definition; then a first-run/empty-state sweep and a performance pass over every tab.

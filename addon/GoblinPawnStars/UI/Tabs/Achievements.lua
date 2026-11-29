@@ -81,6 +81,31 @@ ns.UI.Tabs.achievements = {
             row.bar = bar
             row.progress = progress
             row.done = done
+
+            -- A progress bar without a target is a tease: the tooltip states the
+            -- goal, how far the player is and exactly what unlocking gives.
+            W.Tip(row, function()
+                local entry = row.entry
+                if not entry then return nil end
+                local target = math.max(1, tonumber(entry.target) or 1)
+                local progress = tonumber(entry.progress) or 0
+                local percent = math.floor(math.min(progress, target) / target * 100)
+                local lines = {
+                    { entry.name or "Milestone", 0.94, 0.78, 0.33 },
+                    { entry.description or "", 0.91, 0.85, 0.69 },
+                    { string.format("%s of %s · %d%%", U.comma(progress), U.comma(target), percent),
+                        0.85, 0.82, 0.7 },
+                }
+                if entry.unlocked then
+                    lines[#lines + 1] = { entry.title and ("Unlocked · shop title: " .. entry.title)
+                        or "Unlocked.", 0.37, 0.84, 0.31 }
+                else
+                    lines[#lines + 1] = { string.format("%s to go.",
+                        U.comma(math.max(0, target - progress))), 0.62, 0.58, 0.47 }
+                end
+                return lines
+            end)
+
             ui.rows[index] = row
         end
 
@@ -100,6 +125,7 @@ ns.UI.Tabs.achievements = {
             for index, row in ipairs(ui.rows) do
                 local entry = list_[index]
                 if entry then
+                    row.entry = entry
                     row.name:SetText(entry.name)
                     row.desc:SetText(entry.description)
                     row.icon:SetIcon(entry.icon)

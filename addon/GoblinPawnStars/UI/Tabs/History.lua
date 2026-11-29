@@ -42,6 +42,21 @@ ns.UI.Tabs.history = {
         ui.summary:SetPoint("TOPRIGHT", 0, -7)
         ui.summary:SetJustifyH("RIGHT")
 
+        W.Tip(ui.summary, function()
+            local db = ns.DB.Get()
+            return {
+                { "Lifetime ledger", 0.94, 0.78, 0.33 },
+                { string.format("Earned %s credits from sales and windfalls.",
+                    U.comma(db.stats.earned or 0)), 0.91, 0.85, 0.69 },
+                { string.format("Spent %s credits on stock and upgrades.",
+                    U.comma(db.stats.spent or 0)), 0.91, 0.85, 0.69 },
+                { string.format("Expenses %s credits: rent, wages, theft and fines.",
+                    U.comma(db.stats.expenses or 0)), 0.91, 0.85, 0.69 },
+                { "The list below is the last few hundred entries; the totals never forget.",
+                    0.62, 0.58, 0.47 },
+            }
+        end)
+
         local list = W.Panel(parent, "panel")
         list:SetPoint("TOPLEFT", 0, -32)
         list:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -88,6 +103,36 @@ ns.UI.Tabs.history = {
             row.text = text
             row.detail = detail
             row.amount = amount
+
+            -- The row is a summary of a transaction the player may not remember;
+            -- the tooltip is the transaction. In particular it is the only place
+            -- the ledger shows the full date rather than just the clock time.
+            W.Tip(row, function()
+                local entry = row.entry
+                if not entry then return nil end
+                local stamp = "unknown time"
+                if entry.at and type(date) == "function" then
+                    local ok, formatted = pcall(date, "%Y-%m-%d %H:%M", entry.at)
+                    if ok and formatted then stamp = formatted end
+                end
+                local kind = tostring(entry.kind or "entry")
+                kind = kind:sub(1, 1):upper() .. kind:sub(2)
+                local lines = {
+                    { entry.text or "Transaction", 0.94, 0.78, 0.33 },
+                    { string.format("%s · %s", kind, stamp), 0.91, 0.85, 0.69 },
+                }
+                if entry.detail and entry.detail ~= "" then
+                    lines[#lines + 1] = { entry.detail, 0.78, 0.74, 0.63 }
+                end
+                if entry.amount and entry.amount ~= 0 then
+                    local positive = entry.amount > 0
+                    lines[#lines + 1] = { string.format("%s%s credits", positive and "+" or "",
+                        U.comma(entry.amount)), positive and 0.37 or 0.82, positive and 0.84 or 0.42,
+                        positive and 0.31 or 0.31 }
+                end
+                return lines
+            end)
+
             ui.rows[index] = row
         end
 
@@ -109,6 +154,7 @@ ns.UI.Tabs.history = {
                 local entry = entries[index]
                 if entry then
                     shown = index
+                    row.entry = entry
                     row:Show()
                     row.icon:SetIcon(entry.icon or "Interface\\Icons\\INV_Misc_Note_01")
                     local stamp = "—"

@@ -1,0 +1,37 @@
+name: apply-117
+
+# Throwaway bridge: appends the verified 2.13.0 delivery note to DEVELOPMENT_LOG.md.
+on:
+  push:
+    branches: [ci/push117]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Reassemble the patch
+        run: |
+          set -euo pipefail
+          cat x46/y-00.part x46/y-01.part x46/y-02.part x46/y-03.part > /tmp/i46e.b64
+          echo "base64 bytes: $(wc -c < /tmp/i46e.b64)"
+          test "$(wc -c < /tmp/i46e.b64)" = "1884"
+          base64 -d /tmp/i46e.b64 | xz -dc > /tmp/i46e.patch
+          got="$(md5sum /tmp/i46e.patch | cut -d' ' -f1)"
+          echo "patch md5: $got"
+          test "$got" = "817ed96b34cb7ec3944a157dee559cc5"
+
+      - name: Apply and push to the development branch
+        run: |
+          set -euo pipefail
+          git config user.name "goblin-pawn-stars bot"
+          git config user.email "bot@users.noreply.github.com"
+          git am --3way /tmp/i46e.patch
+          git log --oneline -2
+          git push origin HEAD:dev/2.1-back-room

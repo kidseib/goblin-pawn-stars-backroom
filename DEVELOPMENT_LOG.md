@@ -1590,6 +1590,19 @@ with the fix reverted and failed exactly there (`152 passed, 1 failed`), then pa
 single `OnUpdate` is the mock's, and the save-size stability is the harness codec's. `TESTING.md`
 remains the gate, and a real bag change on a live client is still the only proof that one scan is enough.
 
-**Release.** v2.10.0, published by `release-dev.yml` run dispatched on the exact head of
-`dev/2.1-back-room` after the bridge push (the bridge uses a workflow `GITHUB_TOKEN`, which cannot start a
-workflow). The run log, tag, ZIP and checksum are recorded in the delivery section below.
+**Release — verified by download.** https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.10.0
+(`draft: false`, `prerelease: true`, 2026-11-29T03:38:07Z) by `release-dev` run **46221230768**,
+conclusion success, event `workflow_dispatch` on `dev/2.1-back-room`.
+- Annotated tag `v2.10.0` (`43b4d5c`) resolves to commit `67c1c4ec`, which is the head of
+  `dev/2.1-back-room`; `main` is still `8934b7f5`.
+- Assets: `GoblinPawnStars-2.10.0.zip` (3,479,755 bytes) and its `.sha256`. The downloaded archive hashes
+  to `9234d08938cbd1ed533897af4d2892b2a0735ceec4c958ec86939d8c89570c7f`, exactly what the published
+  checksum says; inside it are one `GoblinPawnStars/` root, a TOC reading `## Version: 2.10.0`, the
+  memoized `Loot.Events` and the three new audit tests.
+- **Token path.** This commit landed through a `ci/push2100` bridge, so it was pushed with a workflow
+  `GITHUB_TOKEN` — and that token cannot start another workflow, which is why the release run was
+  dispatched on the branch head rather than triggered by the push. The push trigger itself is proven
+  elsewhere (it published v2.8.0 from `259e518f` with no dispatch). The bridge also needed two repairs of
+  its own: one bundle piece lost a byte in upload (caught by the job's md5 check) and two pieces were
+  missing from the first commit; both were re-sent in 600-character pieces and every blob hash was
+  compared against `git hash-object` before the run.

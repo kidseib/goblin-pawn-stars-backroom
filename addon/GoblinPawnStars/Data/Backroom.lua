@@ -168,5 +168,41 @@ ns.Data.Backroom = {
         locked = {
             "The door behind the curtain is locked until the ledger is settled.",
         },
+        -- What each named table says when a hand resolves. The room's own `win` and
+        -- `lose` pools are the voice of the felt itself; these belong to the opponent
+        -- across it. Keyed `win<N>`/`lose<N>` by rung (see `Backroom.ReactionKey`), and
+        -- deliberately absent for Nib: rung one sits with anyone and has no opinion,
+        -- which is the same joke the regard line tells. Only {pot} and {stake} are
+        -- needed, so a table can never invent a number the hand did not have.
+        win2 = {
+            "Sable counts out {pot} gc without a word, then squares the deck.",
+            "\"Correct,\" Sable says, as if the hand had been a form filled in wrong.",
+            "{pot} gc slides across the felt. Sable has already stopped looking at it.",
+        },
+        lose2 = {
+            "Sable takes {stake} gc and writes something short in a book you cannot read.",
+            "\"One,\" Sable notes. There is no triumph in it at all.",
+            "The stake is gone. Sable deals again before the coin stops moving.",
+        },
+        win3 = {
+            "Old Gristle laughs, all gravel. \"{pot} gc. The pit remembers worse nights.\"",
+            "\"{pot},\" Gristle says. \"Spend it before the room does.\"",
+            "Gristle pays you {pot} and taps the felt twice, like closing a ledger.",
+        },
+        lose3 = {
+            "\"That is {stake} the pit keeps,\" Gristle says, almost kindly.",
+            "Gristle takes the coin and rolls his shoulders. He has done this a thousand times.",
+            "\"Die is honest,\" Gristle says. \"Your luck is not.\"",
+        },
+        win4 = {
+            "Baron Vex pays {pot} gc with the air of a man lending a coat.",
+            "\"Enjoy it,\" Vex says. \"The lamp was in your eyes, not mine.\"",
+            "{pot} gc. Vex is already explaining the hand to somebody else.",
+        },
+        lose4 = {
+            "Vex collects {stake} and does not bother to hide the smile.",
+            "\"The room always eats,\" Vex says. \"It is the only guest that never leaves.\"",
+            "{stake} gc leaves your side of the felt. Vex straightens the pile before taking it.",
+        },
     },
 }

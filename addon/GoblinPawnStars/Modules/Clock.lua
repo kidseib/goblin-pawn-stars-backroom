@@ -94,6 +94,7 @@ local CHANGE_NOTES = {
     ["2.8.0"] = "the room says what it thinks of you, and the ledger marks the week",
     ["2.9.0"] = "a damaged or imported save is repaired on load instead of crashing the shop",
     ["2.10.0"] = "the bag watcher now builds its event frame once, so a bag change costs one scan",
+    ["2.11.0"] = "every table in the back room now reacts to a hand in its own voice",
 }
 
 function C.UpgradeNote(db)

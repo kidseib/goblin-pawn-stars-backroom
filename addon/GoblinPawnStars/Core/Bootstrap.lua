@@ -8,7 +8,7 @@
 local ADDON, ns = ...
 
 ns.ADDON = ADDON
-ns.VERSION = "2.10.0"
+ns.VERSION = "2.11.0"
 ns.CREDIT = "ErrorSeib & Buffy (Codebuff)"
 ns.INTERFACE = 16001
 ns.PREFIX = "|cff7bd66bGoblin Pawn Stars|r: "

@@ -1399,3 +1399,16 @@ keeps it that way. `node tools/sim_30min.js`: 1,472 gc, tier 2, 40 sales, 3 regu
 export 18,954 chars / compact save 3,055 chars, and a 10-minute idle probe with 17 auto-sales and an empty
 queue. **153 tests**, `npm run check` exit 0, `bench: PASS - 14.0 us/call, 0.84 ms per 60 rows`. Shipped
 as v2.10.0.
+
+## Iteration 44 — each table's own reaction
+
+The sit-down line has known your standing since 2.8.0; the line the table says when a hand resolves was
+still the room's single voice for all four of them. Six new pools in `Data/Backroom.lua` (`win2..win4`,
+`lose2..lose4`) give Sable, Old Gristle and Baron Vex their own reaction, picked by the new
+`Backroom.ReactionKey(base, rung)` with the room's `win`/`lose` pools as the fallback — which is also
+Nib's entire personality, since the rung-one table has no opinion. Additive data only: no stored field,
+no new panel, one UI call site changed. New headless test `each table reacts in its own voice` (own pool
+per rung, never another pool's line, never another table's name, Nib and unknown rungs fall back) —
+`153 passed, 1 failed` on the 2.10.0 tree, `154 passed, 0 failed` after. `npm run check` exit 0 (76
+files, 27,507 lines), smoke green, `bench: PASS - 14.3 us/call`. TESTING.md gains step 25. Shipped as
+v2.11.0.

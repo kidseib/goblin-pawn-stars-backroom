@@ -1606,3 +1606,36 @@ conclusion success, event `workflow_dispatch` on `dev/2.1-back-room`.
   its own: one bundle piece lost a byte in upload (caught by the job's md5 check) and two pieces were
   missing from the first commit; both were re-sent in 600-character pieces and every blob hash was
   compared against `git hash-object` before the run.
+
+## Iteration 44 — each table's own reaction
+
+**Why.** Backlog item three from 2.8.0's ranked list, and the last piece of the Deathroll personality
+work: iteration 41 taught the sit-down line what the room thinks of you, but the reaction when the hand
+resolves was one pool per result for every table. At a table that names you, the moment with the most
+feeling in it was the most anonymous.
+
+**Changed.**
+- `Data/Backroom.lua`: six new pools — `win2`/`lose2` for Sable (short book, no triumph), `win3`/`lose3`
+  for Old Gristle (gravel, the pit remembers worse nights), `win4`/`lose4` for Baron Vex (lending a
+  coat, explaining the hand to somebody else). Only `{pot}` and `{stake}` are used, so a table can never
+  invent a number the hand did not have.
+- `Modules/Backroom.lua`: `B.ReactionKey(base, index)` returns `base..<rung>` when that pool exists and
+  the room's `base` pool otherwise. Nothing is stored; an old save reads what it always read.
+- `UI/Tabs/Backroom.lua`: the felt's post-hand toast asks for the rung's reaction instead of the room's.
+- `Modules/Diagnostics.lua`: `each table reacts in its own voice`.
+- `TESTING.md` step 25, `Modules/Clock.lua` 2.11.0 note, version 2.11.0.
+
+**Results.** `npm run check` exit 0 — 76 files, 27,507 lines, TOC 76 files, forbidden-API audit clean;
+`npm test` **154 passed, 0 failed**; UI smoke green; slowest tab refresh 1.98 ms;
+`bench: PASS - 14.3 us/call, 0.86 ms per 60 rows`. With the three addon files reverted to 2.10.0 the new
+test fails exactly there (`153 passed, 1 failed — the table cannot choose a rung's reaction`) and passes
+again with the change.
+
+**Not verified.** No client. Nobody has read these lines at a real table: the pool selection, the
+placeholder fill and the "never another table's name" rule are the harness's, and the toast is only known
+to be built, not to be legible at 80 % UI scale. `TESTING.md` step 25 is the gate for that.
+
+**Release.** v2.11.0 — https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.11.0 —
+published by `release-dev.yml` on the app-token commit that carries the backlog update (no dispatch and
+no workflow-token bridge for that commit, so the branch `push` trigger is what ran it). Run id, tag
+commit and the downloaded checksum are appended to this entry once the download has been checked.

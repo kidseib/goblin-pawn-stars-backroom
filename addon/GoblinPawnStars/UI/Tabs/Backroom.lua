@@ -240,7 +240,8 @@ ns.UI.Tabs.backroom = {
                             key = "win"
                         end
                     end
-                    local line = ns.Backroom.Line(key, vars)
+                    local line = ns.Backroom.Line(
+                        ns.Backroom.ReactionKey(key, round.rung or live.rung or 1), vars)
                     ui.lastLine = line
                     if ns.UI and ns.UI.Toast then
                         ns.UI.Toast(line ~= "" and line

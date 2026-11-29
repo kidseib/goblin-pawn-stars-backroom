@@ -5339,6 +5339,52 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 44: the sit-down line has known your standing since 2.8.0, but the
+    -- line the table says when the hand resolves was still one voice for all four
+    -- of them. Each named table now speaks its own reaction, and the room's generic
+    -- `win`/`lose` pools stay as the fallback (and as Nib's whole personality).
+    test("each table reacts in its own voice", function()
+        withScratch(function(scratch)
+            scratch.credits = 500
+            scratch.campaign.paid = 2
+        end, function()
+            expect(type(ns.Backroom.ReactionKey) == "function",
+                "the table cannot choose a rung's reaction")
+            local rungs = ns.Data.Backroom.rungs
+            local vars = { name = "Sable", pot = "368", stake = "200" }
+            for index = 2, #rungs do
+                for _, base in ipairs({ "win", "lose" }) do
+                    local key = ns.Backroom.ReactionKey(base, index)
+                    expect(key ~= base, base .. " at table " .. index .. " has no voice of its own")
+                    local pool = ns.Data.Backroom.lines[key]
+                    expect(type(pool) == "table" and #pool >= 2, key .. " is not a pool")
+                    for _ = 1, 10 do
+                        local line = ns.Backroom.Line(key, vars)
+                        expect(line ~= "", key .. " produced nothing")
+                        local found = false
+                        for _, raw in ipairs(pool) do
+                            if ns.Util.fill(raw, vars) == line then found = true end
+                        end
+                        expect(found, key .. " spoke a line from another pool: " .. line)
+                    end
+                    -- A table's reaction may only name itself.
+                    for _, raw in ipairs(pool) do
+                        for other = 1, #rungs do
+                            if other ~= index and rungs[other].name then
+                                expect(not raw:find(rungs[other].name, 1, true),
+                                    key .. " names " .. rungs[other].name .. ": " .. raw)
+                            end
+                        end
+                    end
+                end
+            end
+            -- Nib sits with anyone and has no opinion; an unknown rung falls back.
+            expectEqual(ns.Backroom.ReactionKey("win", 1), "win", "Nib was given an opinion")
+            expectEqual(ns.Backroom.ReactionKey("win", 99), "win", "an unknown table got its own pool")
+            expectEqual(ns.Backroom.ReactionKey("win", nil), "win", "a missing table got its own pool")
+        end)
+    end)
+
     test("every table line fills its placeholders", function()
         withScratch(function(scratch)
             scratch.credits = 500

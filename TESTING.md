@@ -391,3 +391,14 @@ new week in the ledger." Reload with a strip that spans no boundary and no mark 
 
 Update from an older build and log in: the chat shows one line, "Updated · vX → vY · ...", once. Type
 `/reload` and log out and back in: it must not appear again for the same version.
+
+## 25. Each table's own reaction
+
+Play one hand at Sable, one at Old Gristle and one at Baron Vex — win one and lose one at each if you
+can. The line in the chat toast and under the room text must be that table's: Sable's short book, the
+pit's gravel, Vex's lamp and his excuses. The generic room lines ("The die comes up one", "The pot
+slides your way") belong to Nib only; if a named table ever speaks one, this step failed.
+
+Check that no reaction names a different table (Sable must never say "the Baron"), and that the felt
+still shows the pot the hand actually paid: the numbers in the line come from the same odds the wallet
+used, so a line reading "368 gc" must sit next to a 368 gc pot.

@@ -426,6 +426,21 @@ function B.Line(key, vars)
     return U.fill(pool[pick], vars or {})
 end
 
+--- Which spoken pool the table at `index` uses for a hand's result. The room has
+--  one voice for the felt, and a named table reacts in its own: the pool is keyed
+--  `win<N>`/`lose<N>` and the room's line is the fallback whenever that table has
+--  nothing of its own. Additive data only -- nothing here is stored, and a save
+--  written by an older build reads exactly the same lines it always did.
+function B.ReactionKey(base, index)
+    base = tostring(base or "")
+    local rung = rungAt(index)
+    if not rung then return base end
+    local key = base .. tostring(tonumber(index) or 0)
+    local pool = (data().lines or {})[key]
+    if type(pool) == "table" and #pool > 0 then return key end
+    return base
+end
+
 -- How the room reads a player. Standing is derived on demand from hands sat
 -- through (wins + losses), never stored: a save written before this line reads
 -- exactly the same ranks as a fresh one, and nothing here can change the books.

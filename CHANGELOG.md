@@ -6,6 +6,29 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.11.0] — 2026-11-29
+
+### Added
+- **Each table reacts in its own voice.** Since 2.8.0 the sit-down line has known what the room thinks
+  of you, but the line the table says when a hand resolves was still one voice for all four of them.
+  Sable now counts out the pot without a word and takes the stake without triumph; Old Gristle laughs
+  it off like a man who has run a pit for longer than you have been alive; Baron Vex pays the pot with
+  the air of a man lending a coat and explains the hand to somebody else the moment it is lost. Six new
+  pools in `Data/Backroom.lua` (`win2..win4`, `lose2..lose4`), chosen by the new `Backroom.ReactionKey`
+  from the rung the hand was actually played at, with the room's own `win`/`lose` pools as the fallback
+  — and as Nib's entire personality, because the rung-one table sits with anyone and has no opinion,
+  which is the same joke the regard line already told. Additive data only: no stored field, no new
+  panel, and a save from an older build reads exactly the lines it read before.
+
+### Verified
+- `npm run check` exit 0 (76 files, 27,507 lines; forbidden-API audit clean); `npm test` **154 passed,
+  0 failed**; UI smoke green; slowest tab refresh 1.98 ms; `bench: PASS - 14.3 us/call, 0.86 ms per 60
+  rows`.
+- New headless test `each table reacts in its own voice`: every rung from two up must have its own
+  `win`/`lose` pool, every line drawn must come from that pool, a table's reaction may only name itself,
+  and Nib plus any unknown rung must fall back to the room's line. It fails on the 2.10.0 tree
+  (`153 passed, 1 failed — the table cannot choose a rung's reaction`) and passes after the change.
+
 ## [2.10.0] — 2026-11-29
 
 ### Fixed

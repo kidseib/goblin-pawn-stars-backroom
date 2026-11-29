@@ -1150,3 +1150,21 @@ are mock-verified only. `TESTING.md` step 21 covers all three.
 4. Back-room depth: the sharp now reacts to the last hand; the next step is a table-side reason to
    care about standing (a reputation line for hands played, not just won).
 5. Add `tools/bench_text.js` to the release checklist so harness regressions are caught by number.
+
+## Release 2.4.0 — iterations 33 and 34 shipped
+
+- Tag `v2.4.0` at `286991bfaea8c302cdc32981df680cbfb093c6cf`, which is the head of
+  `dev/2.1-back-room` and carries tree `5ae55b6db59ad695ae1732a1e1d2072ba19c5642` (identical to the
+  validated local tree).
+- Prerelease: https://github.com/kidseib/goblin-pawn-stars-backroom/releases/tag/v2.4.0 —
+  release id 462013907, `draft: false`, `prerelease: true`.
+- Assets: `GoblinPawnStars-2.4.0.zip` (3,463,740 bytes, sha256
+  `4d23b264ecab099a43e11798ea8fd3f026abfe42343537ab3684dad334431462`) and its `.sha256` file.
+  The downloaded ZIP was checked: one `GoblinPawnStars/` root, TOC reads `## Version: 2.4.0`, and
+  the three new code paths (`WeekStrip`, `RefreshSidebar`, the settlement toast) are inside it.
+- Path: the commit was carried to the branch as an `xz`+base64 bundle of one patch, applied by a
+  branch-triggered job that ran `npm ci`, `npm run check`, `npm test`, `npm run package`, pushed
+  `dev/2.1-back-room`, tagged, and created the release with `gh release create --prerelease` in the
+  same job. Tag pushes made with `GITHUB_TOKEN` still cannot trigger `release.yml`, which is why the
+  release is created inside the job that makes the tag.
+- `main` untouched; the throwaway `ci/*` branches were deleted after the run.

@@ -3590,6 +3590,53 @@ function D.Run()
         end)
     end)
 
+    test("the ledger pages without losing or repeating an entry", function()
+        withScratch(nil, function(scratch)
+            scratch.history = {}
+            for index = 1, 135 do
+                ns.History.Add({
+                    kind = index % 3 == 0 and "expense" or "sale",
+                    text = "entry " .. index,
+                    amount = index,
+                })
+            end
+            expectEqual(ns.History.Count("all"), 135, "the ledger forgot entries it was given")
+            expectEqual(ns.History.Count("sale"), 90, "the sale count does not match what was written")
+            expectEqual(ns.History.Count("expense"), 45, "the expense count does not match what was written")
+
+            -- Newest first, and page two must continue exactly where page one
+            -- stopped: a pager that skips or repeats a row is worse than none.
+            local first = ns.History.List("sale", 60, 0)
+            local second = ns.History.List("sale", 60, 60)
+            expectEqual(#first, 60, "the first page was short")
+            expectEqual(#second, 30, "the second page of ninety sales was the wrong length")
+            expectEqual(first[1].text, "entry 134", "the ledger is not newest first")
+            local seen = {}
+            for _, entry in ipairs(first) do seen[entry.text] = true end
+            for _, entry in ipairs(second) do
+                expect(not seen[entry.text], "an entry appeared on two pages: " .. tostring(entry.text))
+            end
+            expectEqual(#ns.History.List("sale", 60, 90), 0, "a page past the end returned entries")
+        end)
+    end)
+
+    test("a dismissal reads as the shopkeeper's choice, not the customer's patience", function()
+        withScratch(nil, function(scratch)
+            scratch.shop.waiting = {}
+            ns.Inventory.Add({
+                id = 2589, name = "Dismissal Cloth", quality = 1, ilvl = 10,
+                classID = 7, subclassID = 5, category = "cloth", value = 30,
+            })
+            expect(ns.Customers.TrySpawn({ personality = "trader" }), "no customer queued to dismiss")
+            expect(ns.Customers.Dismiss(1), "the dismissal failed")
+            local visitor = scratch.shop.lastVisitor
+            expect(visitor and visitor.result == "left", "the dismissal was not logged as a departure")
+            expect(not tostring(visitor.text):find("tired of waiting", 1, true),
+                "a manual dismissal still blames the customer's patience")
+            expectEqual(#scratch.shop.waiting, 0, "the dismissed customer stayed in the queue")
+        end)
+    end)
+
     test("the a-board never inflates a flat wager", function()
         withScratch(nil, function(scratch)
             scratch.tier = 3

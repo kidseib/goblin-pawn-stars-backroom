@@ -379,14 +379,22 @@ function C.StartNegotiation(index)
     return true, customer
 end
 
-function C.Dismiss(index)
+-- Who ended the visit matters to the visitor log: a customer who ran out of
+-- patience and one the shopkeeper waved off both leave, but only one of them is
+-- the player's decision, and the log should not accuse the player of the other.
+local LEAVE_TEXT = {
+    waved = "was waved off by the shopkeeper",
+    impatient = "got tired of waiting and left",
+}
+
+function C.Dismiss(index, reason)
     local db = DB.Get()
     local customer = table.remove(db.shop.waiting, index or 1)
     if not customer then return false, "no customer" end
     db.shop.lastVisitor = {
         name = customer.name,
         result = "left",
-        text = "got tired of waiting and left",
+        text = LEAVE_TEXT[reason or "waved"] or LEAVE_TEXT.impatient,
         at = U.now(),
     }
     return true, customer

@@ -3692,6 +3692,65 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 30: the folded days are what a long-lived save actually has, so
+    -- they are paged and filtered like entries rather than shown as a tooltip.
+    test("the day view pages folded history without double-counting", function()
+        withScratch(nil, function(scratch)
+            scratch.history = {}
+            scratch.historyRollup = {}
+            local earned, spent = scratch.stats.earned, scratch.stats.spent
+            local days = { "2026-03-01", "2026-03-02", "2026-03-03" }
+            for _, day in ipairs(days) do
+                for index = 1, 300 do
+                    ns.History.Add({
+                        kind = "sale",
+                        text = "sale " .. day .. " " .. index,
+                        amount = 4,
+                        day = day,
+                    })
+                end
+            end
+
+            local cap = ns.History.Limits()
+            local folded = 900 - cap
+            expectEqual(ns.History.Count("all"), cap, "the entry list is not at its cap")
+            expectEqual(ns.History.DayTotal("all"), 3, "three days were folded, not one")
+            expectEqual(ns.History.DayTotal("sale"), 3, "the sale filter lost folded days")
+            expectEqual(ns.History.DayTotal("expense"), 0, "an empty filter still reports days")
+            expectEqual(#ns.History.DayPage("expense", 10, 0), 0,
+                "an empty filter returned rows")
+
+            -- Paging over days, not over entries: page two must not repeat page one.
+            local first = ns.History.DayPage("all", 2, 0)
+            local second = ns.History.DayPage("all", 2, 2)
+            expectEqual(#first, 2, "the first day page is short")
+            expectEqual(#second, 1, "the second day page should hold the oldest day")
+            expect(first[1].day == "2026-03-03" and second[1].day == "2026-03-01",
+                "day pages are out of order or overlap")
+
+            local seen, net = 0, 0
+            for _, row in ipairs(ns.History.DayPage("all", 10, 0)) do
+                seen = seen + row.count
+                net = net + row.net
+                expectEqual(row.count, row.sale, "a day counted entries it did not hold")
+                expectEqual(row.expense, 0, "a day invented expenses")
+                expect(row.totalCount >= row.count, "the day total is smaller than its own filter")
+            end
+            expectEqual(seen, folded, "the day view lost or double-counted entries")
+            expectEqual(net, folded * 4, "the day view lost credits")
+
+            -- Filtering a day narrows what the row explains, not the day's credits.
+            for _, row in ipairs(ns.History.DayPage("sale", 10, 0)) do
+                expectEqual(row.count, row.totalCount, "the sale filter dropped sale entries")
+            end
+
+            -- A day view is a reading of the ledger, never a rewrite of it.
+            expectEqual(scratch.stats.earned, earned, "reading the day view touched earnings")
+            expectEqual(scratch.stats.spent, spent, "reading the day view touched spending")
+            expectEqual(#scratch.history, cap, "reading the day view changed the entry list")
+        end)
+    end)
+
     test("an oversized imported save is trimmed into totals, not truncated", function()
         local big = {}
         for index = 1, 300 do

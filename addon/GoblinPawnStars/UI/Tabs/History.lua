@@ -20,6 +20,37 @@ local EMPTY = {
     achievement = "No achievements yet. The Achievements tab lists what is still out there.",
 }
 
+local KIND_LABEL = {
+    sale = { one = "sale", many = "sales" },
+    purchase = { one = "purchase", many = "purchases" },
+    expense = { one = "expense", many = "expenses" },
+    market = { one = "market event", many = "market events" },
+    achievement = { one = "achievement", many = "achievements" },
+}
+local KIND_ORDER = { "sale", "purchase", "expense", "market", "achievement" }
+
+-- One signed-credit renderer for both views, so a day total and an entry amount
+-- cannot disagree about what green and red mean.
+local function showAmount(region, value, showZero)
+    if not region then return end
+    if value and value ~= 0 then
+        local positive = value > 0
+        region:SetText((positive and "+" or "") .. U.comma(value))
+        region:SetTextColor(positive and T.colors.green[1] or T.colors.red[1],
+            positive and T.colors.green[2] or T.colors.red[2],
+            positive and T.colors.green[3] or T.colors.red[3])
+    elseif showZero then
+        region:SetText("0")
+        region:SetTextColor(T.colors.muted[1], T.colors.muted[2], T.colors.muted[3])
+    else
+        region:SetText("")
+    end
+end
+
+local function entriesWord(count)
+    return count == 1 and "entry" or "entries"
+end
+
 local FILTERS = {
     { key = "all", label = "All" },
     { key = "sale", label = "Sales" },
@@ -33,7 +64,7 @@ ns.UI.Tabs.history = {
     title = "History",
     icon = "Interface\\Icons\\INV_Misc_Note_01",
     Create = function(parent)
-        local ui = { rows = {}, filter = "all", page = 1 }
+        local ui = { rows = {}, filter = "all", page = 1, mode = "entry" }
 
         local filterButtons = {}
         local offset = 0
@@ -50,6 +81,25 @@ ns.UI.Tabs.history = {
             filterButtons[filter.key] = button
             offset = offset + 102
         end
+
+        -- The folded days are real data, so they get a real view rather than a
+        -- three-line tooltip: one toggle swaps the same rows between the newest
+        -- entries and the day totals those entries aged into. The filter row keeps
+        -- working in both, because a day bucket remembers what happened in it.
+        ui.modeButton = W.Button(parent, "By day", 96, 24, function(_, self)
+            ui.mode = (ui.mode == "entry") and "day" or "entry"
+            ui.page = 1
+            self:SetLabel(ui.mode == "day" and "By entry" or "By day")
+            self:SetTone(ui.mode == "day" and "gold" or "neutral")
+            ui.Refresh()
+        end, "neutral")
+        ui.modeButton:SetPoint("TOPLEFT", offset, 0)
+        W.Tip(ui.modeButton, {
+            { "Two ways to read the ledger", 0.94, 0.78, 0.33 },
+            { "By entry is the newest 250 transactions, one row each.", 0.91, 0.85, 0.69 },
+            { "By day is what older entries became: a count, a credit total and what "
+                .. "happened, one row per day. The filter buttons narrow both views.", 0.62, 0.58, 0.47 },
+        })
 
         ui.summary = W.Text(parent, "", 10, T.colors.muted)
         ui.summary:SetPoint("TOPRIGHT", 0, -7)
@@ -172,6 +222,33 @@ ns.UI.Tabs.history = {
             -- the tooltip is the transaction. In particular it is the only place
             -- the ledger shows the full date rather than just the clock time.
             W.Tip(row, function()
+                if row.dayRow then
+                    local day = row.dayRow
+                    local lines = {
+                        { day.day, 0.94, 0.78, 0.33 },
+                        { string.format("%d %s aged out of the ledger that day",
+                            day.count, entriesWord(day.count)), 0.91, 0.85, 0.69 },
+                        { string.format("Net %s%s credits across the whole day",
+                            day.net >= 0 and "+" or "", U.comma(day.net)),
+                            day.net >= 0 and 0.37 or 0.82, day.net >= 0 and 0.84 or 0.42, 0.31 },
+                    }
+                    local parts = {}
+                    for _, key in ipairs(KIND_ORDER) do
+                        local count = tonumber(day[key]) or 0
+                        if count > 0 then
+                            parts[#parts + 1] = string.format("%d %s", count,
+                                count == 1 and KIND_LABEL[key].one or KIND_LABEL[key].many)
+                        end
+                    end
+                    if #parts > 0 then
+                        lines[#lines + 1] = { table.concat(parts, " · "), 0.85, 0.82, 0.7 }
+                    end
+                    lines[#lines + 1] = { "Entries still inside the newest 250 are counted in "
+                        .. "the By entry view, not here. Credits are the day's whole net, "
+                        .. "not just the filtered kind.", 0.62, 0.58, 0.47 }
+                    return lines
+                end
+
                 local entry = row.entry
                 if not entry then return nil end
                 local stamp = "unknown time"
@@ -208,12 +285,15 @@ ns.UI.Tabs.history = {
         ui.empty:SetWordWrap(true)
 
         function ui.Refresh()
-            local total = ns.History.Count(ui.filter)
+            local byDay = ui.mode == "day"
+            local total = byDay and ns.History.DayTotal(ui.filter) or ns.History.Count(ui.filter)
             local pages = math.max(1, math.ceil(total / PAGE))
             if ui.page > pages then ui.page = pages end
             if ui.page < 1 then ui.page = 1 end
             local offset = (ui.page - 1) * PAGE
-            local entries = ns.History.List(ui.filter, PAGE, offset)
+            local entries = byDay
+                and ns.History.DayPage(ui.filter, PAGE, offset)
+                or ns.History.List(ui.filter, PAGE, offset)
             local db = ns.DB.Get()
             ui.summary:SetText(string.format("Lifetime: %s earned · %s spent · %s expenses",
                 U.comma(db.stats.earned or 0), U.comma(db.stats.spent or 0), U.comma(db.stats.expenses or 0)))
@@ -223,25 +303,41 @@ ns.UI.Tabs.history = {
                 local entry = entries[index]
                 if entry then
                     shown = index
-                    row.entry = entry
                     row:Show()
-                    row.icon:SetIcon(entry.icon or "Interface\\Icons\\INV_Misc_Note_01")
-                    local stamp = "—"
-                    if entry.at and type(date) == "function" then
-                        stamp = date("%H:%M", entry.at)
-                    end
-                    row.when:SetText(stamp)
-                    row.text:SetText(entry.text or "Transaction")
-                    row.detail:SetText(entry.detail or entry.kind or "")
-
-                    if entry.amount and entry.amount ~= 0 then
-                        local positive = entry.amount > 0
-                        row.amount:SetText((positive and "+" or "") .. U.comma(entry.amount))
-                        row.amount:SetTextColor(positive and T.colors.green[1] or T.colors.red[1],
-                            positive and T.colors.green[2] or T.colors.red[2],
-                            positive and T.colors.green[3] or T.colors.red[3])
+                    if byDay then
+                        row.entry = nil
+                        row.dayRow = entry
+                        row.icon:SetIcon("Interface\\Icons\\INV_Misc_Note_01")
+                        row.when:SetText(entry.day)
+                        if entry.count < entry.totalCount then
+                            row.text:SetText(string.format("%d of %d %s aged out of the list",
+                                entry.count, entry.totalCount, entriesWord(entry.count)))
+                        else
+                            row.text:SetText(string.format("%d %s aged out of the list",
+                                entry.count, entriesWord(entry.count)))
+                        end
+                        local parts = {}
+                        for _, key in ipairs(KIND_ORDER) do
+                            local count = tonumber(entry[key]) or 0
+                            if count > 0 then
+                                parts[#parts + 1] = string.format("%d %s", count,
+                                    count == 1 and KIND_LABEL[key].one or KIND_LABEL[key].many)
+                            end
+                        end
+                        row.detail:SetText(table.concat(parts, " · "))
+                        showAmount(row.amount, entry.net, true)
                     else
-                        row.amount:SetText("")
+                        row.dayRow = nil
+                        row.entry = entry
+                        row.icon:SetIcon(entry.icon or "Interface\\Icons\\INV_Misc_Note_01")
+                        local stamp = "—"
+                        if entry.at and type(date) == "function" then
+                            stamp = date("%H:%M", entry.at)
+                        end
+                        row.when:SetText(stamp)
+                        row.text:SetText(entry.text or "Transaction")
+                        row.detail:SetText(entry.detail or entry.kind or "")
+                        showAmount(row.amount, entry.amount, false)
                     end
                 else
                     row:Hide()
@@ -249,11 +345,26 @@ ns.UI.Tabs.history = {
             end
 
             ui.empty:SetShown(total == 0)
-            ui.empty:SetText(EMPTY[ui.filter] or EMPTY.all)
+            if byDay then
+                if total == 0 and ui.filter ~= "all" then
+                    ui.empty:SetText(string.format(
+                        "No folded day held a %s yet. By entry still lists the live ones.",
+                        KIND_LABEL[ui.filter] and KIND_LABEL[ui.filter].one or "entry"))
+                else
+                    local cap = ns.History.Limits()
+                    ui.empty:SetText(string.format("Nothing has aged out of the ledger yet: "
+                        .. "the newest %d entries are all still in the list.", cap))
+                end
+            else
+                ui.empty:SetText(EMPTY[ui.filter] or EMPTY.all)
+            end
             scroll:SetContentHeight(math.max(shown * ROW_HEIGHT + 8, 40))
 
             if total == 0 then
-                ui.pageLabel:SetText("No entries")
+                ui.pageLabel:SetText(byDay and "No days" or "No entries")
+            elseif byDay then
+                ui.pageLabel:SetText(string.format("%d-%d of %d days",
+                    offset + 1, offset + shown, total))
             else
                 ui.pageLabel:SetText(string.format("%d-%d of %d",
                     offset + 1, offset + shown, total))

@@ -1010,6 +1010,92 @@ function __smoke()
         if not passed then error(problem, 0) end
     end)
 
+    attempt("the ledger reads by day as well as by entry", function()
+        local UI = __NS.UI
+        local previousDb = __NS.db
+        local db = __NS.DB.Scratch()
+        __NS.db = db
+        local passed, problem = pcall(function()
+        db.history = {}
+        db.historyRollup = {}
+        for _, day in ipairs({ "2026-04-01", "2026-04-02", "2026-04-03" }) do
+            for index = 1, 120 do
+                __NS.History.Add({ kind = "sale", text = "smoke " .. day .. " " .. index,
+                    amount = 6, day = day })
+            end
+        end
+        UI.ShowTab("history")
+        local api = UI.Tabs.history.api
+        assert(api and api.modeButton, "the history tab has no day toggle")
+        -- The previous attempt left the pager on page two; page state lives on the tab.
+        api.page = 1
+        api.filter = "all"
+        api.Refresh()
+        assert(api.pageLabel:GetText() == "1-60 of 250",
+            "entry mode label: " .. tostring(api.pageLabel:GetText()))
+
+        local started = __NS.Perf and __NS.Perf.Now and __NS.Perf.Now()
+        api.modeButton:GetScript("OnClick")(api.modeButton)
+        local elapsed
+        if started and __NS.Perf and __NS.Perf.Now then
+            elapsed = __NS.Perf.Now() - started
+        end
+
+        assert(api.mode == "day", "the toggle did not switch to days")
+        local label = api.pageLabel:GetText()
+        assert(label:find("days", 1, true), "day label: " .. tostring(label))
+        assert(api.modeButton.label:GetText() == "By entry",
+            "the toggle did not offer the way back")
+        local row = api.rows[1]
+        assert(row and row:IsShown(), "the day view drew no rows")
+        assert(#tostring(row.when:GetText()) >= 8,
+            "day row shows no date: " .. tostring(row.when:GetText()))
+        assert(tostring(row.text:GetText()):find("aged out", 1, true),
+            "day row does not say what happened: " .. tostring(row.text:GetText()))
+        assert(tostring(row.detail:GetText()):find("sales", 1, true),
+            "day row has no per-kind breakdown: " .. tostring(row.detail:GetText()))
+        assert(tostring(row.amount:GetText()):find("^%+"),
+            "a profitable day should read as a gain: " .. tostring(row.amount:GetText()))
+
+        -- The filters narrow the day view too, and say so when nothing matches.
+        api.filter = "expense"
+        api.page = 1
+        api.Refresh()
+        assert(api.empty:IsShown(), "an empty day filter shows no message")
+        local emptyText = tostring(api.empty:GetText())
+        assert(emptyText:find("folded day", 1, true), "empty day message: " .. emptyText)
+        assert(api.pageLabel:GetText() == "No days",
+            "empty day label: " .. tostring(api.pageLabel:GetText()))
+        api.filter = "all"
+        api.page = 1
+        api.Refresh()
+        assert(api.empty:IsShown() == false, "the empty message survived a full filter")
+        -- The mock's font metrics dominate SetText, so an absolute budget would
+        -- measure the harness. What matters is that reading days costs no more
+        -- than reading the entries it replaces.
+        if elapsed and __NS.Perf and __NS.Perf.Now then
+            local function timed()
+                local started = __NS.Perf.Now()
+                api.Refresh()
+                return __NS.Perf.Now() - started
+            end
+            local dayCost = timed()
+            api.modeButton:GetScript("OnClick")(api.modeButton)
+            local entryCost = timed()
+            assert(dayCost <= entryCost * 1.5 + 0.01, string.format(
+                "day view refresh %.1f ms vs entry view %.1f ms", dayCost * 1000, entryCost * 1000))
+            api.modeButton:GetScript("OnClick")(api.modeButton)
+        end
+
+        api.modeButton:GetScript("OnClick")(api.modeButton)
+        assert(api.mode == "entry", "the toggle did not come back")
+        assert(api.pageLabel:GetText() == "1-60 of 250",
+            "entry mode after the round trip: " .. tostring(api.pageLabel:GetText()))
+        end)
+        __NS.db = previousDb
+        if not passed then error(problem, 0) end
+    end)
+
     attempt("settings tab", function()
         __NS.UI.ShowTab("settings")
         local def = __NS.UI.Tabs.settings

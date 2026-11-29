@@ -122,29 +122,66 @@ function H.Count(kind)
     return total
 end
 
--- Newest day first. Each row is the folded summary of entries the detail list no
--- longer holds; `count` includes entries still in the list for that day.
-function H.Days(limit)
+-- Newest day first, optionally narrowed to one kind and paged by day rather
+-- than by entry. `count` is the number for the requested kind (or every kind);
+-- `totalCount` is always the whole day, and `net` is always the whole day's
+-- credits because the roll-up does not split credits per kind.
+function H.DayPage(kind, limit, offset)
     local days = rollup(DB.Get())
-    local keys = {}
-    for key in pairs(days) do keys[#keys + 1] = key end
-    table.sort(keys, function(a, b) return tostring(a) > tostring(b) end)
-
-    local out = {}
-    local wanted = limit or #keys
-    for index = 1, math.min(#keys, wanted) do
-        local bucket = days[keys[index]]
+    local rows = {}
+    for key, bucket in pairs(days) do
         if type(bucket) == "table" then
-            out[#out + 1] = {
-                day = keys[index],
-                count = tonumber(bucket.count) or 0,
-                net = tonumber(bucket.net) or 0,
-                sale = tonumber(bucket.sale) or 0,
-                expense = tonumber(bucket.expense) or 0,
-            }
+            local total = tonumber(bucket.count) or 0
+            local wanted = total
+            if kind and kind ~= "all" then
+                wanted = tonumber(bucket[kind]) or 0
+            end
+            if wanted > 0 then
+                rows[#rows + 1] = {
+                    day = key,
+                    count = wanted,
+                    totalCount = total,
+                    net = tonumber(bucket.net) or 0,
+                    sale = tonumber(bucket.sale) or 0,
+                    purchase = tonumber(bucket.purchase) or 0,
+                    expense = tonumber(bucket.expense) or 0,
+                    market = tonumber(bucket.market) or 0,
+                    achievement = tonumber(bucket.achievement) or 0,
+                }
+            end
         end
     end
+    table.sort(rows, function(a, b) return tostring(a.day) > tostring(b.day) end)
+
+    local skip = tonumber(offset) or 0
+    local out = {}
+    for index = skip + 1, #rows do
+        out[#out + 1] = rows[index]
+        if limit and #out >= limit then break end
+    end
     return out
+end
+
+-- How many days a filter would show, so the day view can page without building
+-- the rows it is counting.
+function H.DayTotal(kind)
+    local total = 0
+    for _, bucket in pairs(rollup(DB.Get())) do
+        if type(bucket) == "table" then
+            local wanted
+            if not kind or kind == "all" then
+                wanted = tonumber(bucket.count) or 0
+            else
+                wanted = tonumber(bucket[kind]) or 0
+            end
+            if wanted > 0 then total = total + 1 end
+        end
+    end
+    return total
+end
+
+function H.Days(limit)
+    return H.DayPage("all", limit, 0)
 end
 
 function H.DayCount()

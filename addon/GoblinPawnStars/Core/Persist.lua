@@ -260,6 +260,9 @@ local function normalize(db)
                 expense = math.max(0, math.floor(tonumber(bucket.expense) or 0)),
                 market = math.max(0, math.floor(tonumber(bucket.market) or 0)),
                 achievement = math.max(0, math.floor(tonumber(bucket.achievement) or 0)),
+                -- Added after the merged back room started writing hands into the
+                -- ledger; older buckets simply normalize to zero.
+                backroom = math.max(0, math.floor(tonumber(bucket.backroom) or 0)),
             }
             cleanRollup[key] = row
         end

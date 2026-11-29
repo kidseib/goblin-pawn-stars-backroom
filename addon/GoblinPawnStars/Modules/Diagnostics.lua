@@ -3832,6 +3832,65 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 32: the merged back room writes hands into the same ledger, so a
+    -- folded day has to keep counting them and the ledger has to offer them as a
+    -- filter. Before this, a long-lived gambler's day breakdown silently omitted
+    -- every hand the table took.
+    test("back-room hands survive folding and can be filtered", function()
+        withScratch(nil, function(scratch)
+            scratch.history = {}
+            scratch.historyRollup = {}
+            local earned, spent = scratch.stats.earned, scratch.stats.spent
+            for index = 1, 300 do
+                ns.History.Add({
+                    kind = "backroom",
+                    text = "Won the deathroll " .. index,
+                    amount = -2,
+                    day = "2026-05-01",
+                })
+            end
+            for index = 1, 200 do
+                ns.History.Add({ kind = "sale", text = "sale " .. index, amount = 9, day = "2026-05-02" })
+            end
+
+            local cap = ns.History.Limits()
+            expectEqual(ns.History.Count("backroom"), math.min(50, cap),
+                "the ledger cannot filter the hands it holds")
+            expect(ns.History.Count("all") == cap, "the ledger is not at its cap")
+
+            local bucket = scratch.historyRollup["2026-05-01"]
+            expect(bucket, "the folded hands left no day behind")
+            expectEqual(bucket.backroom, 250, "a folded day forgot it was a back-room day")
+            expectEqual(bucket.net, -500, "a folded day lost the table's credits")
+            expectEqual(bucket.sale, nil, "a back-room day invented sales")
+
+            -- The day view has to report the same number the entry filter does.
+            expectEqual(ns.History.DayTotal("backroom"), 1, "the day view lost the hand day")
+            local row = ns.History.DayPage("backroom", 5, 0)[1]
+            expect(row and row.count == 250 and row.backroom == 250,
+                "the day view cannot count back-room hands")
+            expectEqual(ns.History.DayTotal("market"), 0, "a back-room day became a market day")
+
+            -- Additive and migration-safe: an old bucket without the field loads
+            -- as zero, and junk is still dropped.
+            local repaired = ns.DB.Normalize({
+                historyRollup = {
+                    ["2026-05-03"] = { count = 3, net = -30, backroom = "2", junk = 7 },
+                },
+            })
+            local old = repaired.historyRollup["2026-05-03"]
+            expectEqual(old.backroom, 2, "an imported back-room count was dropped")
+            expectEqual(old.junk, nil, "junk survived the back-room field")
+            local legacy = ns.DB.Normalize({
+                historyRollup = { ["2026-05-04"] = { count = 1, net = -5 } },
+            }).historyRollup["2026-05-04"]
+            expectEqual(legacy.backroom, 0, "an old bucket did not normalize to zero hands")
+
+            expectEqual(scratch.stats.earned, earned, "counting hands touched earnings")
+            expectEqual(scratch.stats.spent, spent, "counting hands touched spending")
+        end)
+    end)
+
     test("an oversized imported save is trimmed into totals, not truncated", function()
         local big = {}
         for index = 1, 300 do

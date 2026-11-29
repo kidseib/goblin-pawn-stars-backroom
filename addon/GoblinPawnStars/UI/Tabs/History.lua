@@ -18,6 +18,7 @@ local EMPTY = {
     expense = "No expenses yet. Rent, wages and fines have not come due.",
     market = "No market events yet. Prices start moving once the shop has been open a while.",
     achievement = "No achievements yet. The Achievements tab lists what is still out there.",
+    backroom = "No back-room hands yet. A hand worth 200 credits or more is written here.",
 }
 
 local KIND_LABEL = {
@@ -26,8 +27,9 @@ local KIND_LABEL = {
     expense = { one = "expense", many = "expenses" },
     market = { one = "market event", many = "market events" },
     achievement = { one = "achievement", many = "achievements" },
+    backroom = { one = "back-room hand", many = "back-room hands" },
 }
-local KIND_ORDER = { "sale", "purchase", "expense", "market", "achievement" }
+local KIND_ORDER = { "sale", "purchase", "expense", "market", "achievement", "backroom" }
 
 -- One signed-credit renderer for both views, so a day total and an entry amount
 -- cannot disagree about what green and red mean.
@@ -58,6 +60,7 @@ local FILTERS = {
     { key = "expense", label = "Expenses" },
     { key = "market", label = "Market" },
     { key = "achievement", label = "Achievements" },
+    { key = "backroom", label = "Back room" },
 }
 
 ns.UI.Tabs.history = {
@@ -82,6 +85,8 @@ ns.UI.Tabs.history = {
             offset = offset + 102
         end
 
+        ui.filters = filterButtons
+
         -- The folded days are real data, so they get a real view rather than a
         -- three-line tooltip: one toggle swaps the same rows between the newest
         -- entries and the day totals those entries aged into. The filter row keeps
@@ -93,7 +98,10 @@ ns.UI.Tabs.history = {
             self:SetTone(ui.mode == "day" and "gold" or "neutral")
             ui.Refresh()
         end, "neutral")
-        ui.modeButton:SetPoint("TOPLEFT", offset, 0)
+        -- Seven filters no longer share a line with the view toggle, so the toggle
+        -- takes the row below, beside the lifetime line, rather than squeezing the
+        -- filter captions until they clip.
+        ui.modeButton:SetPoint("TOPLEFT", 0, -30)
         W.Tip(ui.modeButton, {
             { "Two ways to read the ledger", 0.94, 0.78, 0.33 },
             { "By entry is the newest 250 transactions, one row each.", 0.91, 0.85, 0.69 },
@@ -102,7 +110,7 @@ ns.UI.Tabs.history = {
         })
 
         ui.summary = W.Text(parent, "", 10, T.colors.muted)
-        ui.summary:SetPoint("TOPRIGHT", 0, -7)
+        ui.summary:SetPoint("TOPRIGHT", 0, -37)
         ui.summary:SetJustifyH("RIGHT")
 
         -- The tooltip states the retention rule in the same breath as the totals,
@@ -135,7 +143,7 @@ ns.UI.Tabs.history = {
         end)
 
         local list = W.Panel(parent, "panel")
-        list:SetPoint("TOPLEFT", 0, -32)
+        list:SetPoint("TOPLEFT", 0, -60)
         list:SetPoint("BOTTOMRIGHT", 0, 26)
 
         local scroll, content = W.Scroll(list)

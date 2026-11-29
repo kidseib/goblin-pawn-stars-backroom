@@ -19,8 +19,15 @@ local MAX_ENTRIES = 250
 local MAX_DAYS = 90
 
 -- Kinds that keep a per-day count, so a folded day still says what happened.
-local COUNTED = { sale = true, purchase = true, expense = true, market = true, achievement = true }
-local ROLLUP_FIELDS = { "count", "net", "sale", "purchase", "expense", "market", "achievement" }
+-- `backroom` belongs here: a big hand is a real ledger entry, and a day that
+-- quietly dropped it would under-report what the table did to the shop.
+local COUNTED = {
+    sale = true, purchase = true, expense = true, market = true,
+    achievement = true, backroom = true,
+}
+local ROLLUP_FIELDS = {
+    "count", "net", "sale", "purchase", "expense", "market", "achievement", "backroom",
+}
 
 local function rollup(db)
     if type(db.historyRollup) ~= "table" then db.historyRollup = {} end
@@ -147,6 +154,7 @@ function H.DayPage(kind, limit, offset)
                     expense = tonumber(bucket.expense) or 0,
                     market = tonumber(bucket.market) or 0,
                     achievement = tonumber(bucket.achievement) or 0,
+                    backroom = tonumber(bucket.backroom) or 0,
                 }
             end
         end

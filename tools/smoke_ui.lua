@@ -1091,6 +1091,19 @@ function __smoke()
         assert(api.mode == "entry", "the toggle did not come back")
         assert(api.pageLabel:GetText() == "1-60 of 250",
             "entry mode after the round trip: " .. tostring(api.pageLabel:GetText()))
+
+        -- The merged back room writes into this ledger, so its filter exists and
+        -- says what it is hiding when a save has never played a hand.
+        assert(api.filters and api.filters.backroom, "the ledger has no back room filter")
+        api.filter = "backroom"
+        api.page = 1
+        api.Refresh()
+        local backText = tostring(api.empty:GetText())
+        assert(api.empty:IsShown(), "the back room filter shows no empty message")
+        assert(backText:find("back-room hands", 1, true), "back room empty text: " .. backText)
+        api.filter = "all"
+        api.page = 1
+        api.Refresh()
         end)
         __NS.db = previousDb
         if not passed then error(problem, 0) end

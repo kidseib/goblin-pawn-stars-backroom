@@ -966,6 +966,50 @@ function __smoke()
         if def and def.api then def.api.Refresh() end
     end)
 
+    attempt("ledger pager pages and states its ends", function()
+        local UI = __NS.UI
+        local previousDb = __NS.db
+        local db = __NS.DB.Scratch()
+        __NS.db = db
+        local passed, problem = pcall(function()
+        db.history = {}
+        db.historyRollup = {}
+        for index = 1, 130 do
+            __NS.History.Add({ kind = "sale", text = "smoke " .. index, amount = 5 })
+        end
+        UI.ShowTab("history")
+        local api = UI.Tabs.history.api
+        assert(api, "the history tab has no api")
+        api.Refresh()
+
+        assert(api.pageLabel:GetText() == "1-60 of 130",
+            "first page label: " .. tostring(api.pageLabel:GetText()))
+        assert(api.newer.enabled == false, "Newer should be dim on page one")
+        assert(api.older.enabled == true, "Older should be lit on page one")
+
+        api.older:GetScript("OnClick")(api.older)
+        assert(api.pageLabel:GetText() == "61-120 of 130",
+            "second page label: " .. tostring(api.pageLabel:GetText()))
+        api.older:GetScript("OnClick")(api.older)
+        assert(api.pageLabel:GetText() == "121-130 of 130",
+            "last page label: " .. tostring(api.pageLabel:GetText()))
+        assert(api.older.enabled == false, "Older should be dim on the last page")
+        api.newer:GetScript("OnClick")(api.newer)
+        assert(api.pageLabel:GetText() == "61-120 of 130", "Newer did not walk back")
+
+        -- Small controls: the shared W.Button path must keep the label inside the
+        -- border and the button tall enough to read at any scale.
+        for _, button in ipairs({ api.newer, api.older }) do
+            assert(button:GetHeight() >= 18,
+                "pager button is too short: " .. tostring(button:GetHeight()))
+            assert(button.label:GetWidth() <= button:GetWidth() - 6,
+                "pager label can spill out of its button")
+        end
+        end)
+        __NS.db = previousDb
+        if not passed then error(problem, 0) end
+    end)
+
     attempt("settings tab", function()
         __NS.UI.ShowTab("settings")
         local def = __NS.UI.Tabs.settings

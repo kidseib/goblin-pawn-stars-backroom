@@ -119,6 +119,9 @@ function W.Button(parent, label, width, height, onClick, tone)
     local text = W.Text(button, label or "", 12, T.colors.text)
     text:SetPoint("CENTER", 0, 0)
     text:SetJustifyH("CENTER")
+    -- A label wider than its button spills over the gold border and reads as a
+    -- clipped word. Bound it here, once, rather than in every narrow caller.
+    text:SetWidth(math.max(8, (width or 100) - 8))
     button.label = text
     button.enabled = true
     button.tone = tone or "neutral"
@@ -133,14 +136,17 @@ function W.Button(parent, label, width, height, onClick, tone)
         self.label:SetText(newLabel or "")
     end
 
+    -- Disabled means "not now", not "do not read me". The old state dropped the
+    -- label to a 0.45 grey at 65% alpha, which on a 16 px control was closer to a
+    -- smudge than a word; the arrow still has to say which way it points.
     function button:SetState(isEnabled)
         self.enabled = isEnabled and true or false
         if self.enabled then
             self.label:SetTextColor(T.colors.text[1], T.colors.text[2], T.colors.text[3])
             self:SetAlpha(1)
         else
-            self.label:SetTextColor(0.45, 0.42, 0.36)
-            self:SetAlpha(0.65)
+            self.label:SetTextColor(0.58, 0.54, 0.46)
+            self:SetAlpha(0.88)
         end
     end
 

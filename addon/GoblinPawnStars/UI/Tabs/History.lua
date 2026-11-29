@@ -55,9 +55,13 @@ ns.UI.Tabs.history = {
         ui.summary:SetPoint("TOPRIGHT", 0, -7)
         ui.summary:SetJustifyH("RIGHT")
 
+        -- The tooltip states the retention rule in the same breath as the totals,
+        -- and shows the daily totals the detail list cannot: that is the whole
+        -- promise the save can keep, so the copy must not imply more.
         W.Tip(ui.summary, function()
             local db = ns.DB.Get()
-            return {
+            local cap = ns.History.Limits()
+            local lines = {
                 { "Lifetime ledger", 0.94, 0.78, 0.33 },
                 { string.format("Earned %s credits from sales and windfalls.",
                     U.comma(db.stats.earned or 0)), 0.91, 0.85, 0.69 },
@@ -65,14 +69,24 @@ ns.UI.Tabs.history = {
                     U.comma(db.stats.spent or 0)), 0.91, 0.85, 0.69 },
                 { string.format("Expenses %s credits: rent, wages, theft and fines.",
                     U.comma(db.stats.expenses or 0)), 0.91, 0.85, 0.69 },
-                { "The list below is the last few hundred entries; the totals never forget.",
-                    0.62, 0.58, 0.47 },
+                { string.format("The newest %d entries are kept in full. Older days survive as "
+                    .. "daily totals, not as entries.", cap), 0.62, 0.58, 0.47 },
             }
+            for _, day in ipairs(ns.History.Days(3)) do
+                lines[#lines + 1] = { string.format("%s · %d entries · %s credits",
+                    day.day, day.count, (day.net >= 0 and "+" or "") .. U.comma(day.net)),
+                    0.85, 0.82, 0.7 }
+            end
+            if #lines == 5 then
+                lines[#lines + 1] = { "No day totals yet: nothing has been folded out of the list.",
+                    0.62, 0.58, 0.47 }
+            end
+            return lines
         end)
 
         local list = W.Panel(parent, "panel")
         list:SetPoint("TOPLEFT", 0, -32)
-        list:SetPoint("BOTTOMRIGHT", 0, 22)
+        list:SetPoint("BOTTOMRIGHT", 0, 26)
 
         local scroll, content = W.Scroll(list)
         scroll:SetPoint("TOPLEFT", 6, -8)
@@ -83,19 +97,19 @@ ns.UI.Tabs.history = {
         -- and pages them is the difference between "the ledger is short" and "there
         -- is more ledger"; the player should never have to guess which they are seeing.
         local footer = W.Create(parent, "Frame")
-        footer:SetPoint("BOTTOMLEFT", 0, 3)
-        footer:SetPoint("BOTTOMRIGHT", 0, 3)
-        footer:SetHeight(16)
+        footer:SetPoint("BOTTOMLEFT", 0, 2)
+        footer:SetPoint("BOTTOMRIGHT", 0, 2)
+        footer:SetHeight(24)
         ui.footer = footer
 
-        ui.newer = W.Button(footer, "< Newer", 74, 16, function()
+        ui.newer = W.Button(footer, "< Newer", 76, 20, function()
             if ui.page <= 1 then return end
             ui.page = ui.page - 1
             ui.Refresh()
         end, "neutral")
         ui.newer:SetPoint("LEFT", 0, 0)
 
-        ui.older = W.Button(footer, "Older >", 74, 16, function()
+        ui.older = W.Button(footer, "Older >", 76, 20, function()
             ui.page = ui.page + 1
             ui.Refresh()
         end, "neutral")
@@ -103,14 +117,14 @@ ns.UI.Tabs.history = {
 
         ui.pageLabel = W.Text(footer, "", 10, T.colors.muted)
         ui.pageLabel:SetPoint("CENTER", 0, 0)
-        ui.pageLabel:SetWidth(180)
+        ui.pageLabel:SetWidth(190)
         ui.pageLabel:SetJustifyH("CENTER")
 
         local pageTip = {
             { "Ledger pages", 0.94, 0.78, 0.33 },
             { "Sixty entries fit a page; Newer and Older walk the rest.", 0.91, 0.85, 0.69 },
-            { "The ledger keeps the last 250 entries. The lifetime totals above keep counting.",
-                0.62, 0.58, 0.47 },
+            { "Older detail is folded into daily totals when the ledger fills, so no day "
+                .. "is forgotten. Hover the lifetime line to see them.", 0.62, 0.58, 0.47 },
         }
         W.Tip(ui.newer, pageTip)
         W.Tip(ui.older, pageTip)

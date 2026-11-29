@@ -4242,6 +4242,30 @@ function D.Run()
         end)
     end)
 
+    -- Iteration 46: three live-client screenshots of 2.12.0 show the world reading
+    -- through the shop window -- nameplates, subtitles and chat across the header,
+    -- every dashboard card, the Deed and the back room. A backdrop is a tinted
+    -- texture, so the chrome needs an opaque base fill of its own.
+    test("the shop window cannot be read through", function()
+        expect(type(ns.Theme.StyleAlpha) == "function",
+            "the theme cannot say how solid its surfaces are")
+        for _, style in ipairs({ "window", "panel", "inset", "parchment" }) do
+            local alpha = ns.Theme.StyleAlpha(style)
+            expect(type(alpha) == "number", style .. " has no alpha")
+            expect(alpha >= 0.95, style .. " is only " .. tostring(alpha) .. " opaque")
+        end
+        -- An unknown style must still be readable rather than fall to nothing.
+        expect(ns.Theme.StyleAlpha("nonsense") >= 0.95, "an unknown style was left transparent")
+
+        local ok, probe = pcall(ns.Compat.CreateFrame, "Frame", nil, UIParent, "BackdropTemplate")
+        if ok and probe then
+            ns.Theme.Decorate(probe, "inset")
+            expect(probe.baseFill ~= nil, "a decorated panel got no opaque base fill")
+            ns.Theme.Decorate(probe, "window")
+            expect(probe.baseFill ~= nil, "the window got no opaque base fill")
+        end
+    end)
+
     -- Iteration 45: the update card in UI/WelcomeFrame.lua kept its own WHATS_NEW
     -- table, which stopped at 1.7.5, so every build after that showed the same
     -- "Polish, fixes and a smoother first ten minutes." The note now lives in

@@ -7,7 +7,7 @@
   <img src="https://img.shields.io/badge/version-2.2.0-c9a24a?style=flat-square" alt="Version 2.1.1">
   <img src="https://img.shields.io/badge/interface-16001-3f7d4e?style=flat-square" alt="Interface 16001">
   <img src="https://img.shields.io/badge/Lua-5.1-2c2d72?style=flat-square&logo=lua&logoColor=white" alt="Lua 5.1">
-  <img src="https://img.shields.io/badge/tests-158%2F158-3f7d4e?style=flat-square" alt="158 of 158 tests passing>
+  <img src="https://img.shields.io/badge/tests-159%2F159-3f7d4e?style=flat-square" alt="159 of 159 tests passing>
   <img src="https://img.shields.io/badge/dependencies-none-6b4f2a?style=flat-square" alt="No runtime dependencies">
   <img src="https://img.shields.io/badge/license-MIT-3f7d4e?style=flat-square" alt="MIT License">
 </p>

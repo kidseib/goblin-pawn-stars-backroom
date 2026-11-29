@@ -6,6 +6,25 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.13.0] — 2026-11-29
+
+### Fixed
+- **The shop window is opaque.** Three live-client screenshots of 2.12.0 show player nameplates, their
+  "Hand of Vecna"-style subtitles and chat text reading straight across the addon: over the header's
+  STOCK column, through every Dashboard card, across the Deed and through the back room's felt. The cause
+  is structural, not a layer problem — the window is already at `DIALOG` strata, but a WoW backdrop is a
+  *tinted texture*, so texture alpha × tint alpha left the middle of every panel translucent.
+  `UI/Theme.lua` now paints an opaque base fill (`BACKGROUND`, sub-level −8) under the decorative texture
+  for all four styles, and the style alphas went from window 0.98 / panel 0.97 / inset 0.88 / parchment
+  0.96 to 1 / 0.99 / 0.97 / 0.99. This is the single change behind every bleed-through in the screenshots.
+
+### Verified
+- `npm run check` exit 0 (78 files, 27,7xx lines); `npm test` **159 passed, 0 failed**; UI smoke green;
+  slowest tab refresh 2.49 ms; `bench: PASS - 21.1 us/call, 1.27 ms per 60 rows` (budgets 200 us / 12 ms).
+- New test `the shop window cannot be read through` asserts every style is at least 0.95 opaque and that
+  `T.Decorate` actually attaches a base fill. On the 2.12.0 theme it fails — **158 passed, 1 failed**
+  (`the theme cannot say how solid its surfaces are`) — and passes after the change.
+
 ## [2.12.0] — 2026-11-29
 
 ### Fixed

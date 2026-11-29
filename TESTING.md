@@ -414,3 +414,13 @@ Check the card fits: four rows, no text touching the panel border, no clipped ap
 headline, and no row wrapping past two lines at your UI scale. Open it again with `/gps welcome` later in
 the same session: the subtitle should read `THANK YOU FOR COMING BACK` and the card should still name
 this version. A save from a *newer* build must not open the card at all.
+
+## 27. Nothing reads through the window
+
+Stand somewhere busy with nameplates up (a city, a raid entrance) and open `/gps`. Check each tab in turn:
+the header, every card, the Deed's ledger, the back room's felt and house rules, and the Settings list must
+be opaque — no NPC or player name, no subtitle, no chat line and no world geometry visible *through* them.
+
+Then check the edges: the base fill must not square off the backdrop's rounded border, and the window's
+gold border must still read at 80 %, 100 % and 120 % scale. Turn the camera onto a bright surface (snow,
+lava) and repeat — a panel that only looks solid over a dark scene is not solid.

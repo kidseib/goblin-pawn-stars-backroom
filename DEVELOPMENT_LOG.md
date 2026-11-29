@@ -1707,3 +1707,37 @@ conclusion success, **event `push`** on `dev/2.1-back-room`, head `f653a85`. No 
   of `the card never speaks in placeholders`.
 - The no-duplicate guard is unchanged: the previous push of an addon-only backlog edit published nothing,
   and this run published exactly one new prerelease.
+
+## Iteration 46 — the shop window is opaque
+
+**Evidence.** The first real client captures: three 2.12.0 screenshots (Dashboard, The Deed, Back Room) at
+`/gallery` scale, taken with nameplates up. Every surface in them leaks the world: "Fathom", "Kevin Cute"
+and "Gwenn Acha - Hand of Vecna" read across the shop header and its STOCK column; chat text sits inside
+the Dashboard's "TODAY AT THE SHOP" card; the Deed's ledger and the Curious Collection panel show the
+background scene through them; the back room's felt, house rules and stats do the same.
+
+**Diagnosis.** Not strata: `UI/MainFrame.lua` already sets `DIALOG`. A WoW backdrop is a texture tinted by
+`SetBackdropColor`, so the effective opacity is texture alpha x tint alpha; the wood/parchment textures are
+not opaque, so the inner area of every panel stayed translucent no matter the tint.
+
+**Changed.** `UI/Theme.lua`: a `SOLID` table (window 1, panel 0.99, inset 0.97, parchment 0.99),
+`T.StyleAlpha(style)` to read it, and an opaque base fill created at `BACKGROUND` sub-level -8 for every
+decorated frame, kept even when `SetBackdrop` is unavailable. `Modules/Diagnostics.lua`: one test — every
+style at least 0.95 opaque, an unknown style still readable, and `T.Decorate` attaching the base fill.
+
+**Results.** With the 2.12.0 theme restored the new test fails: `158 passed, 1 failed` — "the theme cannot
+say how solid its surfaces are". With the change: `npm run check` exit 0 (78 files), `npm test`
+**159 passed, 0 failed**, UI smoke green, slowest tab refresh 2.49 ms,
+`bench: PASS - 21.1 us/call, 1.27 ms per 60 rows`. Version 2.13.0 in TOC, `ns.VERSION` and `package.json`.
+
+**Not verified.** The fix is reasoned from screenshots of the *previous* build; nothing in 2.13.0 has been
+rendered in the client. Whether 0.97 is enough under a bright scene, whether the base fill fights the
+backdrop's rounded border, and how it looks at 80 % and 120 % scale all still need a client. `TESTING.md`
+step 27 records the check.
+
+**Seen in the same screenshots, not fixed here** (ranked into `TODO.md`): the Dashboard's four stat tiles
+repeat the header's credits and reputation, and four 174 px tiles plus the five-button row are wider than
+the 700 px content area, so the right column and "Stock Bags Now" clip at the window edge; the Deed's
+"Open a Franchise (Pay)" label overflows its button and the ledger card renders empty; the back room's
+stake ladder sits under the throw cards and its right-hand stats overlap the banner; the sidebar footer
+prints the version over the "SHOP STANDING" line.

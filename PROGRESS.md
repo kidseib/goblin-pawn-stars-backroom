@@ -1424,3 +1424,14 @@ numeric, so 2.10.0 sorts above 2.9.0. Four new headless tests (154 passed, 4 fai
 158 passed, 0 failed after), plus a smoke assertion on the card's headline and bullet count. `npm run
 check` exit 0 (78 files, 27,710 lines), smoke green, `bench: PASS - 15.2 us/call`. TESTING.md gains step
 26. Shipped as v2.12.0.
+
+## Iteration 46 — the shop window is opaque
+
+Three live-client screenshots of 2.12.0 (Dashboard, The Deed, Back Room) were supplied: in all three the
+game world reads through the addon — player nameplates and their subtitles across the header, chat text
+through the Dashboard's cards, the world through the Deed's ledger and the back room's felt. The window
+is already `DIALOG` strata, so this was texture alpha, not layering: `T.Decorate` tints a backdrop texture,
+and 0.88–0.98 alpha on a texture that is itself partly transparent let everything behind it show. Every
+style now paints an opaque base fill first, with alphas 1 / 0.99 / 0.97 / 0.99, and a test holds all
+surfaces at 0.95 or above (158 passed/1 failed on the old theme, 159 passed/0 failed after). check exit 0
+(78 files), smoke green, `bench: PASS - 21.1 us/call, 1.27 ms per 60 rows`. Shipped as v2.13.0.

@@ -78,6 +78,26 @@ function T.ItemName(record)
     return T.Quality(record.quality) .. (record.name or "item") .. "|r"
 end
 
+-- How solid each style is. A WoW backdrop is a *texture* tinted by
+-- SetBackdropColor, so any alpha in the texture or the tint lets the world show
+-- through: the live client (2.12.0, three screenshots) showed player nameplates,
+-- "Hand of Vecna" subtitles and chat text reading straight across the shop window's
+-- own header, every card in the Dashboard, the Deed and the back room. The window
+-- is at DIALOG strata, so the fix is not a higher layer: it is an opaque base fill
+-- under the decorative texture, at the lowest background sub-level.
+local SOLID = {
+    window = 1,
+    panel = 0.98,
+    inset = 0.97,
+    parchment = 0.99,
+}
+
+--- The alpha every surface of a style is painted at. The harness holds this at or
+--  above 0.95: below that a nameplate can be read through the panel behind it.
+function T.StyleAlpha(style)
+    return SOLID[style] or SOLID.panel
+end
+
 -- Applies the default "trading post" look to any frame.
 function T.Decorate(frame, style)
     if not frame then return frame end
@@ -85,20 +105,29 @@ function T.Decorate(frame, style)
 
     local background = T.media.window
     local border = T.media.border
-    local bg = { 0.11, 0.09, 0.05, 0.97 }
+    local bg = { 0.11, 0.09, 0.05, 0.99 }
     local edge = { 0.55, 0.44, 0.20, 1 }
 
     if style == "window" then
-        bg = { 0.15, 0.12, 0.07, 0.98 }
+        bg = { 0.15, 0.12, 0.07, 1 }
         edge = { 0.72, 0.58, 0.26, 1 }
     elseif style == "inset" then
         background = T.media.inset
         border = T.media.borderDim
-        bg = { 0.06, 0.05, 0.03, 0.88 }
+        bg = { 0.06, 0.05, 0.03, 0.97 }
         edge = { 0.36, 0.30, 0.16, 1 }
     elseif style == "parchment" then
         bg = { 0.20, 0.16, 0.10, 0.96 }
         edge = { 0.50, 0.41, 0.22, 1 }
+    end
+
+    -- Painted first and left in place whatever the backdrop does, so a texture with
+    -- soft edges or a missing BackdropTemplate cannot turn a panel transparent.
+    local base = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    if base then
+        base:SetAllPoints()
+        T.Fill(base, bg[1] * 0.55, bg[2] * 0.55, bg[3] * 0.55, T.StyleAlpha(style))
+        frame.baseFill = base
     end
 
     if ns.Compat.SetBackdrop(frame, background, border, style == "window" and 18 or 12, 4) then

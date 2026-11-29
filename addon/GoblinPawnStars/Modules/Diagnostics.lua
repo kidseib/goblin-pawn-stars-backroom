@@ -104,6 +104,60 @@ function D.Run()
     end)
 
     -----------------------------------------------------------------------
+    test("a save that lies about its types still boots", function()
+        -- A half-written save, a hand-edited one and an import from another build
+        -- can all put a string where a number belongs. Arithmetic used to throw
+        -- the first time the back room's gate compared such a value.
+        local hostile = {
+            credits = "a lot",
+            tier = {},
+            stats = { sales = "12", earned = true },
+            market = { drift = "up", events = 4 },
+            shop = { nextArrival = "soon", waiting = "nobody" },
+            campaign = { paid = "3", completed = "yes" },
+            backroom = { wins = "4", losses = 2, run = false },
+            settings = { sound = "yes", scale = "1.25" },
+        }
+        local db = ns.DB.Normalize(hostile)
+        expectEqual(type(db.credits), "number", "credits was left as a string")
+        expectEqual(db.credits, 250, "an unreadable credit count should fall back to the default")
+        expectEqual(type(db.tier), "number", "a table in a number slot survived")
+        expectEqual(db.stats.sales, 12, "a numeric string should be read as its number")
+        expectEqual(type(db.stats.earned), "number", "a boolean in a number slot survived")
+        expectEqual(db.market.drift, 0, "market drift was left unreadable")
+        expectEqual(type(db.market.events), "table", "market events was not rebuilt")
+        expectEqual(db.shop.nextArrival, 180, "an unreadable arrival timer survived")
+        expectEqual(type(db.shop.waiting), "table", "the queue was not rebuilt")
+        expectEqual(db.campaign.paid, 3, "a numeric string in the campaign gate survived")
+        expectEqual(db.campaign.completed, false, "a string in the completion flag survived")
+        expectEqual(db.backroom.wins, 4, "the back room's win count was not read")
+        expectEqual(db.backroom.run, 0, "a boolean in the run counter survived")
+        expectEqual(db.settings.sound, true, "a string in a boolean setting survived")
+        expectEqual(db.settings.scale, 1.25, "a numeric string in the UI scale survived")
+        -- Nothing a login touches may throw on the repaired table.
+        expect(ns.Backroom.Standing(3).index >= 1, "standing fell over on a repaired save")
+    end)
+
+    -----------------------------------------------------------------------
+    test("a save from before the back room still loads", function()
+        -- 2.6 shaped: the room is open and has hands on record, but none of the
+        -- counters, rollup fields or clock state added since exist yet.
+        local old = {
+            version = 1,
+            credits = 900,
+            backroom = { unlocked = true, wins = 3, losses = 1 },
+            historyRollup = { ["2026-11-01"] = { count = 2, net = 40, sale = 60 } },
+        }
+        local db = ns.DB.Normalize(old)
+        expectEqual(db.credits, 900, "an existing balance was reset")
+        expectEqual(db.backroom.wins, 3, "hands already played were lost")
+        expectEqual(db.backroom.best, 0, "a missing best run did not default")
+        expectEqual(db.historyRollup["2026-11-01"].net, 40, "the day's net was lost")
+        expectEqual(db.historyRollup["2026-11-01"].backroom, 0, "a missing hand count did not default")
+        expectEqual(db.settings.showWelcome, true, "the welcome flag did not default")
+    end)
+
+    -----------------------------------------------------------------------
     test("inventory stacks and respects capacity", function()
         withScratch(nil, function(scratch)
             local info = {

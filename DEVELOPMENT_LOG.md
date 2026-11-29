@@ -1502,3 +1502,36 @@ step 24 covers all three.
 - **Next time:** pushing an addon change to `dev/2.1-back-room` without bumping the version will make
   the workflow bump the patch itself and publish that. Pushing docs only will find the addon unchanged
   against the newest tag and publish nothing, which is the intended guard.
+
+## Iteration 42 — a save that lies about its types
+
+**Why.** The mission asks for the merger's SavedVariables and initialization to be investigated before
+more features, and the audit found the load pass trusting the *type* of everything it found. `normalize`
+rebuilt missing keys and scrubbed tables (`historyRollup`, `regulars`, `recentLines`, `encounterRecent`),
+but a scalar that was present with the wrong type survived. That is exactly the shape of a half-written
+save, a hand-edited one, or an import from another build, and the failure is not cosmetic: `credits` is
+added to on every sale, and `Backroom.Eligible` compares `campaign.paid` — a string there throws
+`attempt to compare number with string` inside the click that opens the room.
+
+**Changed.**
+- `Core/Persist.lua`: `repairScalars(target, template)` walks `defaults()` after `U.applyDefaults`, reads
+  numeric strings with `tonumber`, and replaces anything still unreadable with the schema default. It
+  runs on every path that loads data (`DB.Init`, `DB.Sync`, `DB.Scratch`, `DB.Reset`, `DB.Import`), so
+  the repair is the same one for a login, a reload and a paste of a broken payload.
+- `Modules/Clock.lua`: the once-per-version line gains its 2.9.0 note.
+- Tests: `a save that lies about its types still boots` and `a save from before the back room still
+  loads`, both of which fail on the 2.8.0 tree (the first on its very first assertion).
+
+**Results.** `npm run check` exit 0 — 76 files, 27,333 lines, TOC 76 files; `npm test` **150 passed,
+0 failed**; UI smoke green; slowest tab refresh 2.56 ms; `bench: PASS - 19.9 us/call, 1.19 ms per 60
+rows` (budgets 200 µs / 12 ms). `dist/GoblinPawnStars-2.9.0.zip` has a single `GoblinPawnStars/`
+root, 101 entries and a TOC reading `## Version: 2.9.0`; local sha256
+`465d813af41b1eb3453c94391680fd33a729998430cee73b2b853e6ffe3c361c`. No new saved fields, no new panels, no gameplay numbers touched: a value
+that was already the right type is never rewritten.
+
+**Not verified.** No client. The repair has never met a real corrupted save, only the fixtures above;
+`TESTING.md` remains the gate.
+
+**Release.** v2.9.0, published by `release-dev.yml` on the push that carried this commit. The workflow
+validates, packages, checks the ZIP's root and TOC, tags a version that did not exist and uploads the
+archive with its checksum; the run URL and the downloaded hash are in the release section below.

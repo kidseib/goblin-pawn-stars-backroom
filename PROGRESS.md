@@ -1372,3 +1372,15 @@ Docs-only pushes release nothing and existing releases are never rewritten.
 148 headless tests, `npm run check` exit 0 (76 files, 27,256 lines), UI smoke green including the new
 week-marker and standing-voice attempts, slowest tab refresh 2.93 ms, `bench: PASS - 20.8 us/call,
 1.25 ms per 60 rows`. Nothing rendered: `TESTING.md` steps 1–24 remain the gate.
+
+## Iteration 42 — a save that lies about its types
+
+`Persist.normalize` filled in missing keys but trusted every type it found, so a stringified or
+hand-edited value reached arithmetic: `credits = "a lot"` broke the wallet, and `campaign.paid = "3"`
+broke the back room's own eligibility comparison. Normalize now walks the schema defaults and repairs
+scalars — numeric strings are read as numbers, everything unreadable falls back to the schema default —
+while rebuilding tables exactly as before. Two new headless tests prove it:
+`a save that lies about its types still boots` (16 hostile fields plus a login-path check) and
+`a save from before the back room still loads` (a 2.6-shaped save keeps its balance, hands and day
+totals and gains every field added since). **150 tests**, `npm run check` exit 0 (76 files, 27,333
+lines), smoke green, `bench: PASS - 19.9 us/call, 1.19 ms per 60 rows`. Shipped as v2.9.0.

@@ -92,6 +92,7 @@ end
 -- after an update and never again for that version.
 local CHANGE_NOTES = {
     ["2.8.0"] = "the room says what it thinks of you, and the ledger marks the week",
+    ["2.9.0"] = "a damaged or imported save is repaired on load instead of crashing the shop",
 }
 
 function C.UpgradeNote(db)

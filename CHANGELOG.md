@@ -6,6 +6,32 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
 
 Nothing yet.
 
+## [2.9.0] — 2026-11-29
+
+### Fixed
+- **A save that lies about its types can no longer crash the shop.** A half-written save, a
+  hand-edited one, or a payload imported from another build can put a string where a number belongs.
+  The load pass filled in *missing* keys but trusted the type of every value it found, so a save
+  claiming `credits = "a lot"` or `campaign.paid = "3"` reached arithmetic and threw — the back
+  room's own gate compares `paid`, so the room could refuse to open with a Lua error instead of a
+  message. `Persist.normalize` now repairs scalars against the schema: a numeric string is read as its
+  number, and anything unreadable falls back to the schema default. Tables that should be tables are
+  still rebuilt, and no gameplay value is changed when it was already valid.
+
+### Added
+- Two headless tests that would both have failed before this build: `a save that lies about its
+  types still boots` (sixteen hostile fields across credits, stats, market, shop, campaign, the back
+  room and settings, then a login-path check) and `a save from before the back room still loads`
+  (a 2.6-shaped save keeps its balance, its hands and its day totals, and gains every field added
+  since).
+
+### Verified
+- `npm run check` exit 0 (76 files, 27,333 lines); `npm test` **150 passed, 0 failed**; UI smoke
+  green across every tab and overlay; slowest tab refresh 2.56 ms; `bench: PASS - 19.9 us/call,
+  1.19 ms per 60 rows`.
+- No gameplay numbers, panels, tooltips or saved fields were added; the repair only changes values
+  whose type already contradicted the schema.
+
 ## [2.8.0] — 2026-11-29
 
 ### Added

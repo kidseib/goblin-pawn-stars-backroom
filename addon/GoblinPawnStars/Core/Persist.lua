@@ -232,11 +232,33 @@ end
 -- Lifecycle
 ---------------------------------------------------------------------------
 
+-- A scalar whose type contradicts the schema is repaired, not trusted. A
+-- half-written save, a hand-edited one or a payload from another build can put a
+-- string where a number belongs, and `"3"` used to survive the load pass and then
+-- throw the first time the back room's gate compared it (`attempt to compare
+-- number with string`). Numbers are read when they can be, and anything else
+-- falls back to the schema default, so arithmetic can never meet a wrong type.
+local function repairScalars(target, template)
+    for key, expected in pairs(template) do
+        local kind = type(expected)
+        if kind == "table" then
+            if type(target[key]) == "table" then repairScalars(target[key], expected) end
+        elseif kind == "number" then
+            local value = target[key]
+            if type(value) ~= "number" then target[key] = tonumber(value) or expected end
+        elseif target[key] ~= nil and type(target[key]) ~= kind then
+            target[key] = expected
+        end
+    end
+    return target
+end
+
 local function normalize(db)
     local oldShop = type(db) == "table" and db.shop
     local oldCountdown = type(oldShop) == "table" and not oldShop.arrivalTimingVersion
         and tonumber(oldShop.nextArrival)
     db = U.applyDefaults(db, defaults())
+    repairScalars(db, defaults())
     if oldCountdown then db.shop.nextArrival = math.max(0, oldCountdown * 2) end
     db.version = SCHEMA_VERSION
 

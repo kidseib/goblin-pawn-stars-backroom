@@ -99,7 +99,7 @@ No build step ships to the client. The TOC loads plain Lua 5.1 files.
 **New personality:** append to `Data/Personalities.lua` with `key`, `name`, `weight`,
 `opening`, `maxWill`, `budget`, `patience`, `stubborn`, `prefer`, `lines`
 (`greet`, `offer`, `accept`, `refuse`, `leave`). Keep `prefer` categories valid. The
-diagnostics check asserts nine personalities; update that count when adding one.
+diagnostics check asserts ten personalities; update that count when adding one.
 
 **New achievement:** append to `Data/Achievements.lua`. Use `stat` + `target`, or a
 `check(db)` function returning `progress, target`. Keys must be unique. The dashboard

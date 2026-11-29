@@ -64,7 +64,7 @@ function D.Run()
     -----------------------------------------------------------------------
     test("data tables are coherent", function()
         expectEqual(#ns.Data.Tiers, 5, "expected five shop tiers")
-        expectEqual(#ns.Data.Personalities, 9, "expected nine personalities")
+        expectEqual(#ns.Data.Personalities, 10, "expected ten personalities")
         expect(#ns.Data.Achievements >= 20, "expected at least twenty achievements")
         for index = 2, #ns.Data.Tiers do
             local previous, current = ns.Data.Tiers[index - 1], ns.Data.Tiers[index]
@@ -2624,6 +2624,45 @@ function D.Run()
     end)
 
     -----------------------------------------------------------------------
+    test("the card sharp is a real archetype, not a label", function()
+        local def = ns.Data.PersonalityByKey.cardsharp
+        expect(def, "the back-room regular is missing from the archetype table")
+        expectEqual(def.minTier, 2, "the back-room regular should need the back room's tier")
+        expect(def.opening[2] > def.opening[1], "the card sharp's opening range is inverted")
+        for _, key in ipairs({ "greet", "offer", "accept", "refuse", "leave" }) do
+            local pool = def.lines and def.lines[key]
+            expect(pool and #pool >= 2, "the card sharp is quiet at " .. key)
+        end
+
+        -- Spawn selection is a tier filter, not a hope: the tier-1 pool must not
+        -- contain the archetype, and the tier-2 pool must.
+        local realPick = ns.Util.weightedPick
+        local seen = {}
+        ns.Util.weightedPick = function(pool)
+            for _, entry in ipairs(pool) do seen[entry.key] = true end
+            return pool[1]
+        end
+        ns.Data.PersonalityPick(1)
+        local early = seen.cardsharp
+        seen = {}
+        ns.Data.PersonalityPick(2)
+        local late = seen.cardsharp
+        ns.Util.weightedPick = realPick
+        expect(not early, "a tier-one shop can draw the back-room regular")
+        expect(late, "a tier-two shop can never draw the back-room regular")
+
+        -- Their lines are templates: every placeholder must fill, and the item
+        -- name has to reach the greeting like every other archetype.
+        local customer = { personality = "cardsharp", name = "Sable", patience = 2,
+            patienceMax = 3, offer = 120, itemUid = 1 }
+        for _, key in ipairs({ "greet", "offer", "accept", "refuse", "leave" }) do
+            local ok, line = pcall(ns.Data.Dialogue.Line, customer, key)
+            expect(ok and #line > 0, "the card sharp has no line for " .. key)
+            expect(not tostring(line):find("%{", 1, true),
+                "an unfilled placeholder reached the player at " .. key)
+        end
+    end)
+
     test("dialogue does not repeat the last line and stays bounded", function()
         withScratch(nil, function(scratch)
             scratch.tier = 2

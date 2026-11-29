@@ -1,6 +1,6 @@
 --[[ Goblin Pawn Stars -------------------------------------------------------
     Data/Personalities.lua
-    The nine customer archetypes: how they open, how hard they haggle, how long
+    The ten customer archetypes: how they open, how hard they haggle, how long
     they wait and what they like to buy. All dialogue is local templates.
 --------------------------------------------------------------------------- ]]
 
@@ -341,6 +341,44 @@ Data.Personalities = {
             leave = {
                 "I shall return to the whispers. They had better leads.",
                 "A pity. I had such plans for it.",
+            },
+        },
+    },
+    -- The back room's audience, on the shop floor. They exist to make the two
+    -- halves of the addon feel like one place: the people who watch a deathroll
+    -- also buy blades, and they pay like someone who has just won a pot.
+    {
+        key = "cardsharp",
+        name = "Back-Room Regular",
+        short = "Card Sharp",
+        icon = "Interface\\Icons\\INV_Misc_Dice_02",
+        description = "Watched the back room all evening and came out with an appetite for steel.",
+        weight = 8, minTier = 2,
+        opening = { 0.40, 0.66 }, maxWill = 1.35, budget = 1.15,
+        patience = 3, stubborn = 0.40, haggleSkill = 0.45,
+        prefer = { "weapon", "armor", "misc", "gem" },
+        rare = 0.15,
+        lines = {
+            greet = {
+                "Saw the table take a pot last night. Feeling lucky, so I'm buying.",
+                "I don't haggle long. I either like the price or I go lose my money elsewhere.",
+                "That back room of yours is a better show than the auction house.",
+            },
+            offer = {
+                "{offer}. That's the pot talking, not me.",
+                "{offer} and I'll call it a winning hand.",
+            },
+            accept = {
+                "{price}. Good. Keeps me at the table another night.",
+                "Done at {price}. Don't tell the dealer I'm solvent.",
+            },
+            refuse = {
+                "{counter}? I've lost more than that on one throw, and I still said no.",
+                "That's a bluff. {counter} is not a real price.",
+            },
+            leave = {
+                "Fine. The table's warmer than this conversation anyway.",
+                "I'll take my chances in the back room instead.",
             },
         },
     },

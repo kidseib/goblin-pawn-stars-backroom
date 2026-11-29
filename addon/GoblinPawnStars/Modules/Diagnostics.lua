@@ -29,8 +29,20 @@ end
 function D.Run()
     local results = newResults()
 
+    -- A test that fails before its own cleanup can leave the harness holding a
+    -- full macro list, a lowered macro cap or a scratch save, and the next twenty
+    -- tests then fail for a reason that has nothing to do with them. Resetting the
+    -- fixtures a test can touch before every test keeps one failure one failure.
+    local function resetFixtures()
+        if type(__setMacroCap) == "function" then pcall(__setMacroCap, 36) end
+        if type(__clearMacros) == "function" then pcall(__clearMacros) end
+        if type(_G.GoblinPawnStarsDB) == "table" then ns.db = _G.GoblinPawnStarsDB end
+    end
+
     local function test(name, fn)
+        resetFixtures()
         local ok, err = pcall(fn)
+        resetFixtures()
         results[#results + 1] = { name = name, ok = ok, error = (not ok) and tostring(err) or nil }
     end
 

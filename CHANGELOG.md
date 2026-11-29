@@ -11,6 +11,15 @@ All notable changes to Goblin Pawn Stars. Format loosely follows Keep a Changelo
   locked upgrade.
 
 ### Fixed
+- `W.Tip` never enabled the mouse, so tooltips on plain frames (upgrade rows, market rows)
+  could not fire at all; it now does, and the smoke suite guards it.
+- The diagnostics runner resets the macro list, macro cap and scratch save around every test,
+  so one failing test can no longer cascade into twenty.
+
+### Changed
+- Market rows explain their percentage (demand, events, the daily request), name the active
+  event, state the colour legend in words and offer a Stock button that opens that shelf in
+  Inventory, which now accepts a category from another tab.
 - `the a-board brings buyers in without changing what they bring` was flaky (about one run in
   twenty); it now runs on a fixed generator and compares the two samples exactly.
 

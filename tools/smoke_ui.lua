@@ -159,7 +159,7 @@ function __smoke()
         local model = {
             SetPoint = function() end,
             SetAlpha = function() end,
-            EnableMouse = function() end,
+            EnableMouse = function(self) self.mouseEnabled = true end,
             Show = function() end,
             SetScript = function(self, name, callback)
                 assert(name == "OnModelLoaded")
@@ -1341,6 +1341,14 @@ function __smoke()
     end)
 
     __NS.db = real
+
+    attempt("a tooltip makes a plain frame able to receive the mouse", function()
+        local widgets = __NS.Widgets
+        local frame = widgets.Create(UIParent, "Frame")
+        frame.mouseEnabled = nil
+        widgets.Tip(frame, { { "Title" }, { "Line" } })
+        assert(frame.mouseEnabled, "W.Tip left a plain frame unable to receive the mouse")
+    end)
 
     for _, message in ipairs(CHAT_MESSAGES) do
         local text = tostring(message)

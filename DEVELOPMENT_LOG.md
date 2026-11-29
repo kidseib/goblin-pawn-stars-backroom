@@ -529,3 +529,46 @@ pattern; then Employees and Deed refusals; then Customers and History.
 **Workspace note for the next agent.** The chat workspace root holds an older, dirty checkout
 on `refinement-polish`; the live tree is `backroom/` on `dev/2.1-back-room`. Edit only inside
 `backroom/`.
+
+## Iteration 15 — the market explains its own numbers, and tooltips were never hoverable
+
+**Why.** The Market tab was a bar, a percentage and five shelf names. It never said what the
+percentage measured, where it came from, why one shelf was green and another red, or what a
+player is supposed to do about it — the classic "dashboard with no verb". Auditing it turned up
+a worse defect underneath: `W.Tip` set `OnEnter`/`OnLeave` but never called `EnableMouse`, so
+on every plain `Frame` (all upgrade rows, all market rows) the tooltip could never fire. The
+Dashboard's hand-written tooltips had been calling `EnableMouse(true)` themselves, which is how
+the bug stayed hidden.
+
+**Changed.**
+- `UI/Widgets.lua`: `W.Tip` now enables the mouse on the frame it decorates. This repairs the
+  iteration 14 upgrade tooltips as well as the new market ones, and any future row tooltip.
+- `Modules/Diagnostics.lua`: `test()` now resets the fixtures a test can touch before and after
+  every test (macro list, macro cap, scratch save installed into `ns.db`). One run mid-session
+  reported 23 failures whose only real cause was one earlier test leaving the macro list full,
+  which is exactly the cascade the four macro tests already try to avoid by hand; the reset
+  makes it structural rather than a convention.
+- `UI/Tabs/Market.lua`: every shelf row explains itself — today's multiplier as a percentage of
+  book value, its demand component, its event component, the named active event and its
+  remaining time, the daily request's extra percentage when it applies, and a line saying the
+  Stock button opens that shelf. Each row gained a `Stock` button that calls the new
+  `ns.UI.ShowCategory("inventory", key)`. The footer now states the legend in words ("green is
+  worth selling, red is worth holding") instead of leaving colour to carry the meaning alone.
+- `UI/Tabs/Inventory.lua`: exposes `ui.ShowCategory(key)` — sets the filter, updates the filter
+  button's label and refreshes — so another tab can hand it a shelf.
+- `UI/MainFrame.lua`: `ns.UI.ShowCategory(tabId, category)` selects a tab's API, calls
+  `ShowCategory` inside a pcall, then opens the tab.
+- `tools/smoke_ui.lua`: the frame mock records `EnableMouse`, and a new attempt asserts that
+  `W.Tip` leaves a plain frame able to receive the mouse — the regression guard for the bug
+  above.
+
+**Results.** `npm run check` OK (76 files); `npm test` 128 passed, 0 failed, UI smoke green
+(two consecutive runs after the harness reset).
+
+**Known issues.** The row layout puts the Stock button at `RIGHT, -70` and the percentage at
+`RIGHT, -12`; at a very small UI scale with three-digit percentages these could crowd. The
+market row is not clickable itself (only the button is), deliberately, so a stray click on a
+panel does nothing.
+
+**Next.** Employees and Deed dark buttons need the same treatment as the back room's RIDE
+button: they go dark without saying why in the place the player is looking.

@@ -397,6 +397,19 @@ function ns.UI.ShowTab(id)
     end
 end
 
+-- Opens a tab with something already selected, so a number that says "gems are
+-- worth 132% today" can be followed to the shelf in one click instead of asking
+-- the player to remember it and go hunting through a filter.
+function ns.UI.ShowCategory(id, category)
+    local def = ns.UI.Tabs[id]
+    local api = def and def.api
+    if api and api.ShowCategory and category then
+        local ok, err = pcall(api.ShowCategory, category)
+        if not ok then ns.Debug("show category: " .. tostring(err)) end
+    end
+    ns.UI.ShowTab(id)
+end
+
 ---------------------------------------------------------------------------
 -- Header refresh
 ---------------------------------------------------------------------------

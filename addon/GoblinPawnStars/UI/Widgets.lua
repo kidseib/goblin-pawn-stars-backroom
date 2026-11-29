@@ -370,6 +370,10 @@ end
 --  both ends: no GameTooltip means no tooltip, never an error.
 function W.Tip(frame, lines)
     if not frame or not frame.SetScript then return end
+    -- A plain Frame does not receive the mouse until it is told to, and OnEnter
+    -- never fires without it: a tooltip on a non-interactive row was decoration
+    -- that could not be hovered.
+    if frame.EnableMouse then frame:EnableMouse(true) end
     frame:SetScript("OnEnter", function(self)
         if not GameTooltip then return end
         local rows = type(lines) == "function" and lines() or lines

@@ -47,6 +47,7 @@ ns.UI.Tabs.inventory = {
             ui.Refresh()
         end, "neutral")
         filterButton:SetPoint("TOPLEFT", 218, 0)
+        ui.filterButton = filterButton
 
         local sortButton = W.Button(parent, "Sort: Value", 130, 24, function(_, self)
             local order = { "value", "rarity", "name", "recent", "count" }
@@ -119,6 +120,16 @@ ns.UI.Tabs.inventory = {
 
             W.ItemTooltip(row, function() return row.record end)
             return row
+        end
+
+        -- Called by other tabs (the market's Stock button) with a category key.
+        function ui.ShowCategory(key)
+            if not key then return end
+            ui.category = key
+            if ui.filterButton then
+                ui.filterButton:SetLabel("Filter: " .. (key == "all" and "All" or ns.Data.CategoryName(key)))
+            end
+            ui.Refresh()
         end
 
         function ui.Refresh()

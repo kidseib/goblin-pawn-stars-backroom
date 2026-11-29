@@ -20,6 +20,7 @@ ns.Data.Changelog = {
         bullets = {
             "The update card lists this build's changes instead of a generic line.",
             "It shows the newest note you have not seen, from the version you last opened.",
+            "The card opens only when a note is missing nothing, and hides when there is none.",
             "The login line and the card read one table, so they cannot drift apart again.",
         },
     },
@@ -44,6 +45,14 @@ ns.Data.Changelog = {
         bullets = {
             "A damaged or imported save is repaired on load instead of crashing the shop.",
             "Customers left over from an old build are pruned before they reach the counter.",
+        },
+    },
+    ["2.8.0"] = {
+        line = "the room says what it thinks of you, and the ledger marks the week",
+        bullets = {
+            "The back room says what it thinks of you before you sit down.",
+            "The ledger marks the day a new week begins.",
+            "Your last session's numbers come back in one line at login.",
         },
     },
 }
